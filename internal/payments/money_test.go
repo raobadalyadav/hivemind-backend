@@ -366,3 +366,40 @@ func TestReconcileOrders_SettlesAPaymentNobodyWasListeningFor(t *testing.T) {
 		t.Fatal("the second run must be a no-op")
 	}
 }
+
+func TestDispute_RecordedOnceAuditedAndUpdatedInPlace(t *testing.T) {
+	e := newMoneyEnv(t, 5)
+	ctx := context.Background()
+	b := e.book(t, e.guest)
+	order, _, err := e.svc.CreateOrder(ctx, &Order{BookingID: b.ID}, e.guest, "9999999999", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pay, err := e.svc.MarkCaptured(ctx, order.ID, "pay_disp_"+order.ID, order.AmountMinor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().Add(72 * time.Hour)
+	d := Dispute{GatewayID: "dsp_" + order.ID, OrderID: order.ID, Status: "DISPUTE_CREATED", AmountMinor: order.AmountMinor, Reason: "Product not received", DueBy: &due, Raw: []byte(`{"type":"DISPUTE_CREATED"}`)}
+	if err := e.svc.RecordDispute(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	d.Status = "DISPUTE_UPDATED" // the gateway redelivers and updates: still one row
+	if err := e.svc.RecordDispute(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	var paymentID, st string
+	e.pool.QueryRow(ctx, `SELECT count(*), max(payment_id::text), max(status) FROM disputes WHERE gateway_dispute_id = $1`, d.GatewayID).Scan(&n, &paymentID, &st)
+	if n != 1 || paymentID != pay.ID || st != "DISPUTE_UPDATED" {
+		t.Fatalf("one dispute row linked to the payment, updated in place: n=%d payment=%s status=%s", n, paymentID, st)
+	}
+	var audits int
+	e.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action = 'dispute_opened' AND details::text LIKE '%DISPUTE_CREATED%'`).Scan(&audits)
+	if audits < 1 {
+		t.Fatal("the first sighting is audited")
+	}
+	if err := e.svc.RecordDispute(ctx, Dispute{}); err != ErrInvalidInput {
+		t.Fatalf("an empty dispute is refused: %v", err)
+	}
+}

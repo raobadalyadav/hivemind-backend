@@ -332,7 +332,7 @@ func (r *Repository) ListPlanIDs(ctx context.Context, communityID string, isMemb
 	rows, err := r.pool.Query(ctx, `
 		SELECT p.id FROM community_events ce
 		JOIN plans p ON p.id = ce.plan_id
-		WHERE ce.community_id = $1 AND p.status = 'published'
+		WHERE ce.community_id = $1 AND p.status = 'published' AND p.review_status = 'approved'
 		  AND (p.visibility = 'public' OR (p.visibility = 'community' AND $2))
 		ORDER BY p.starts_at
 		LIMIT $3`,

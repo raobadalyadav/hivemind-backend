@@ -129,14 +129,28 @@ func (r *Repository) EraseAccount(ctx context.Context, userID string) error {
 }
 
 func (r *Repository) UpsertDevice(ctx context.Context, userID, deviceID, pushToken, platform string) error {
-	_, err := r.pool.Exec(ctx, `
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if pushToken != "" {
+		// A push token belongs to one phone install, so to one person: when someone else signs in on it, the
+		// previous account stops receiving that phone's notifications.
+		if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE push_token = $1 AND NOT (user_id = $2 AND device_id = $3)`, pushToken, userID, deviceID); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `
 		INSERT INTO devices (user_id, device_id, push_token, platform)
 		VALUES ($1, $2, NULLIF($3,''), NULLIF($4,'')::device_platform)
 		ON CONFLICT (user_id, device_id)
-		DO UPDATE SET push_token = EXCLUDED.push_token, platform = EXCLUDED.platform`,
+		DO UPDATE SET push_token = EXCLUDED.push_token, platform = EXCLUDED.platform, updated_at = now()`,
 		userID, deviceID, pushToken, platform,
-	)
-	return err
+	); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // UpdateLocation records the user's last known device location (flow.md

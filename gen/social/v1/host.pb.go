@@ -94,6 +94,7 @@ type ApplyForHostRequest struct {
 	IdDocumentUrl     string                 `protobuf:"bytes,1,opt,name=id_document_url,json=idDocumentUrl,proto3" json:"id_document_url,omitempty"`
 	BankAccountNumber string                 `protobuf:"bytes,2,opt,name=bank_account_number,json=bankAccountNumber,proto3" json:"bank_account_number,omitempty"`
 	BankIfsc          string                 `protobuf:"bytes,3,opt,name=bank_ifsc,json=bankIfsc,proto3" json:"bank_ifsc,omitempty"`
+	Pan               string                 `protobuf:"bytes,4,opt,name=pan,proto3" json:"pan,omitempty"` // optional; sealed at rest like the bank details
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -145,6 +146,13 @@ func (x *ApplyForHostRequest) GetBankAccountNumber() string {
 func (x *ApplyForHostRequest) GetBankIfsc() string {
 	if x != nil {
 		return x.BankIfsc
+	}
+	return ""
+}
+
+func (x *ApplyForHostRequest) GetPan() string {
+	if x != nil {
+		return x.Pan
 	}
 	return ""
 }
@@ -499,11 +507,12 @@ const file_social_v1_host_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x122\n" +
 	"\x15payout_account_status\x18\x03 \x01(\tR\x13payoutAccountStatus\x12&\n" +
-	"\x0fid_document_url\x18\x04 \x01(\tR\ridDocumentUrl\"\x8a\x01\n" +
+	"\x0fid_document_url\x18\x04 \x01(\tR\ridDocumentUrl\"\x9c\x01\n" +
 	"\x13ApplyForHostRequest\x12&\n" +
 	"\x0fid_document_url\x18\x01 \x01(\tR\ridDocumentUrl\x12.\n" +
 	"\x13bank_account_number\x18\x02 \x01(\tR\x11bankAccountNumber\x12\x1b\n" +
-	"\tbank_ifsc\x18\x03 \x01(\tR\bbankIfsc\"\x16\n" +
+	"\tbank_ifsc\x18\x03 \x01(\tR\bbankIfsc\x12\x10\n" +
+	"\x03pan\x18\x04 \x01(\tR\x03pan\"\x16\n" +
 	"\x14GetHostStatusRequest\"\x16\n" +
 	"\x14RequestPayoutRequest\"Z\n" +
 	"\x06Payout\x12\x0e\n" +

@@ -28,12 +28,11 @@ func (h *Handler) GetUser(ctx context.Context, req *socialv1.GetUserRequest) (*s
 	}
 	// The user record carries the email: it is yours (or staff's) to read, nobody else's.
 	// Other people's public data lives on their profile (ProfileService.GetProfile).
-	role, _ := grpcmiddleware.RoleFromContext(ctx)
 	id := req.GetUserId()
 	if id == "" {
 		id = caller
 	}
-	if id != caller && !grpcmiddleware.IsAdminRole(role) {
+	if id != caller && !grpcmiddleware.StaffCan(ctx, grpcmiddleware.PermUsersRead) {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
 	u, err := h.svc.GetUser(ctx, id)

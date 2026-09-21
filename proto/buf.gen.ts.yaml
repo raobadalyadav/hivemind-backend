@@ -1,0 +1,8 @@
+version: v2
+# TypeScript for the admin panel (../../web): message types + service descriptors (Connect reads them directly).
+# Run from backend/proto after `npm install` in web/:  buf generate --template buf.gen.ts.yaml
+plugins:
+  - local: ../../web/node_modules/.bin/protoc-gen-es
+    out: ../../web/src/gen
+    opt:
+      - target=ts

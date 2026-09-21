@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"time"
+
+	"github.com/hivemind/backend/internal/admin"
 )
 
 // Scheduled jobs run on their own ticker, separate from the 2s outbox
@@ -30,6 +32,13 @@ func (d *deps) jobs() []job {
 		{"send_reminders", time.Minute, d.notificationsSvc.SendDueReminders},
 		{"extend_series", time.Hour, d.plansSvc.ExtendAllSeries},
 		{"purge_stories", time.Hour, d.storiesSvc.PurgeExpired},
+		{"purge_stale_rows", time.Hour, d.purgeStale},
+		{"lift_expired_sanctions", time.Minute, func(ctx context.Context, now time.Time) (int, error) {
+			return admin.LiftExpiredSanctions(ctx, d.pool, now)
+		}},
+	}
+	if d.hostSvc != nil { // automatic payouts, only when Cashfree Payouts credentials are configured
+		js = append(js, job{"execute_payouts", time.Minute, d.hostSvc.ExecutePayouts})
 	}
 	if d.mediaSvc != nil { // uploads nothing references (abandoned drafts, expired stories)
 		js = append(js, job{"media_gc", time.Hour, d.mediaSvc.GC})

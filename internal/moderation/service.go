@@ -110,3 +110,14 @@ func (s *Service) UnblockUser(ctx context.Context, userID, blockedUserID string)
 	}
 	return s.repo.UnblockUser(ctx, userID, blockedUserID)
 }
+
+var ErrNotEligible = errors.New("moderation: this case can't be appealed by you (or was already appealed)")
+
+// AppealCase records an appeal by the person the case is about and reopens the case for a moderator.
+func (s *Service) AppealCase(ctx context.Context, caseID, userID, statement string) (string, error) {
+	statement = strings.TrimSpace(statement)
+	if caseID == "" || userID == "" || len([]rune(statement)) < 10 || len([]rune(statement)) > 1000 {
+		return "", ErrInvalidInput
+	}
+	return s.repo.Appeal(ctx, caseID, userID, statement)
+}

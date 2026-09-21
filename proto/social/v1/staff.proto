@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package social.v1;
+
+option go_package = "github.com/hivemind/backend/gen/social/v1;socialv1";
+
+// StaffAuthService is the second factor for the admin panel. A staff member signs in with Google like anyone
+// else, then proves possession of an authenticator app; only the token returned here (mfa claim, 8 h, not
+// refreshable) opens the admin RPCs.
+service StaffAuthService {
+  // SignInWithGoogle is the admin panel's first step. Unlike AuthService.SignInWithGoogle it never creates an
+  // account: it succeeds only for an existing, active staff account. The token it returns can only call the
+  // two-factor RPCs below until VerifyTotp / ConfirmTotp swaps it for a staff session.
+  rpc SignInWithGoogle(StaffSignInRequest) returns (StaffSession);
+  rpc GetTotpStatus(GetTotpStatusRequest) returns (TotpStatus);
+  // EnrollTotp starts (or restarts, until confirmed) enrolment and returns the secret + otpauth:// link for the QR code.
+  rpc EnrollTotp(EnrollTotpRequest) returns (EnrollTotpResponse);
+  // ConfirmTotp finishes enrolment with a first valid code and returns the staff session.
+  rpc ConfirmTotp(TotpCodeRequest) returns (StaffSession);
+  rpc VerifyTotp(TotpCodeRequest) returns (StaffSession);
+}
+
+message StaffSignInRequest {
+  string id_token = 1;
+}
+
+message GetTotpStatusRequest {}
+
+message TotpStatus {
+  bool enrolled = 1; // an authenticator is confirmed
+  string role = 2;
+  string email = 3;
+  // What this role may do (e.g. "finance.refund"); the admin panel shows only what the backend will allow.
+  repeated string permissions = 4;
+}
+
+message EnrollTotpRequest {}
+
+message EnrollTotpResponse {
+  string secret = 1;
+  string otpauth_uri = 2;
+}
+
+message TotpCodeRequest {
+  string code = 1;
+}
+
+message StaffSession {
+  string access_token = 1;
+  int64 expires_at_unix = 2;
+  string role = 3;
+  string user_id = 4;
+}

@@ -117,6 +117,12 @@ func (s *Service) dispatchPush(ctx context.Context, n *Notification) {
 	sentAny := false
 	for _, token := range tokens {
 		if err := s.push.Send(ctx, token, n.Title, n.Body, map[string]string{"deep_link": n.DeepLink}); err != nil {
+			var dead interface{ DeadToken() bool }
+			if errors.As(err, &dead) && dead.DeadToken() {
+				if derr := s.repo.DeleteDeviceToken(ctx, token); derr != nil { // stop paying for sends that can't arrive
+					s.logger.Error("drop dead push token", "error", derr)
+				}
+			}
 			lastErr = err
 			continue
 		}

@@ -72,18 +72,18 @@ func (r *Repository) Create(ctx context.Context, b *Booking) (*Booking, error) {
 	// the caller — CreateBookingRequest doesn't even carry a price field.
 	var capacity, confirmedCount int32
 	var priceMinor int64
-	var currency, planStatus string
+	var currency, planStatus, reviewStatus string
 	err = tx.QueryRow(ctx,
-		`SELECT capacity, confirmed_count, price_minor, currency, status FROM plans WHERE id = $1 FOR UPDATE`,
+		`SELECT capacity, confirmed_count, price_minor, currency, status, review_status FROM plans WHERE id = $1 FOR UPDATE`,
 		b.PlanID,
-	).Scan(&capacity, &confirmedCount, &priceMinor, &currency, &planStatus)
+	).Scan(&capacity, &confirmedCount, &priceMinor, &currency, &planStatus, &reviewStatus)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrPlanNotFound
 		}
 		return nil, err
 	}
-	if planStatus != "published" {
+	if planStatus != "published" || reviewStatus != "approved" { // a plan still in review can't be booked, even by someone holding its link
 		return nil, ErrPlanNotFound
 	}
 	// Seats offered to other waitlisted users are held for them until the

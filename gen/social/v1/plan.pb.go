@@ -705,8 +705,11 @@ type Plan struct {
 	SavedByMe       bool    `protobuf:"varint,23,opt,name=saved_by_me,json=savedByMe,proto3" json:"saved_by_me,omitempty"`
 	HostRatingAvg   float64 `protobuf:"fixed64,24,opt,name=host_rating_avg,json=hostRatingAvg,proto3" json:"host_rating_avg,omitempty"`      // average review rating over all of the host's plans (0 if none)
 	HostRatingCount int32   `protobuf:"varint,25,opt,name=host_rating_count,json=hostRatingCount,proto3" json:"host_rating_count,omitempty"` // number of those reviews
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Paid plans by hosts who aren't approved yet wait for review; only the host sees them until then.
+	ReviewStatus  string `protobuf:"bytes,26,opt,name=review_status,json=reviewStatus,proto3" json:"review_status,omitempty"` // approved | pending | rejected
+	ReviewNote    string `protobuf:"bytes,27,opt,name=review_note,json=reviewNote,proto3" json:"review_note,omitempty"`       // why it was rejected
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -912,6 +915,20 @@ func (x *Plan) GetHostRatingCount() int32 {
 		return x.HostRatingCount
 	}
 	return 0
+}
+
+func (x *Plan) GetReviewStatus() string {
+	if x != nil {
+		return x.ReviewStatus
+	}
+	return ""
+}
+
+func (x *Plan) GetReviewNote() string {
+	if x != nil {
+		return x.ReviewNote
+	}
+	return ""
 }
 
 type CreatePlanRequest struct {
@@ -2353,7 +2370,7 @@ const file_social_v1_plan_proto_rawDesc = "" +
 	"\x1fSetParticipantVisibilityRequest\x12\x17\n" +
 	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x18\n" +
 	"\avisible\x18\x02 \x01(\bR\avisible\"\"\n" +
-	" SetParticipantVisibilityResponse\"\xbc\a\n" +
+	" SetParticipantVisibilityResponse\"\x82\b\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2383,7 +2400,10 @@ const file_social_v1_plan_proto_rawDesc = "" +
 	"\x0fcover_thumb_url\x18\x16 \x01(\tR\rcoverThumbUrl\x12\x1e\n" +
 	"\vsaved_by_me\x18\x17 \x01(\bR\tsavedByMe\x12&\n" +
 	"\x0fhost_rating_avg\x18\x18 \x01(\x01R\rhostRatingAvg\x12*\n" +
-	"\x11host_rating_count\x18\x19 \x01(\x05R\x0fhostRatingCount\"\xb2\x05\n" +
+	"\x11host_rating_count\x18\x19 \x01(\x05R\x0fhostRatingCount\x12#\n" +
+	"\rreview_status\x18\x1a \x01(\tR\freviewStatus\x12\x1f\n" +
+	"\vreview_note\x18\x1b \x01(\tR\n" +
+	"reviewNote\"\xb2\x05\n" +
 	"\x11CreatePlanRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1f\n" +

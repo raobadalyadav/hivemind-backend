@@ -12,9 +12,10 @@ import (
 
 // AccountState is what the API needs to know about a caller on every request.
 type AccountState struct {
-	Active bool // exists and isn't suspended or deleted
-	Adult  bool // has set an 18+ date of birth (age_verified)
-	Agreed bool // accepted the current Terms + Privacy Policy
+	Active bool   // exists and isn't suspended or deleted
+	Adult  bool   // has set an 18+ date of birth (age_verified)
+	Agreed bool   // accepted the current Terms + Privacy Policy
+	Role   string // the role in the database right now (a token carries the role from sign-in)
 }
 
 // ActiveChecker looks up the caller's AccountState.
@@ -72,7 +73,13 @@ func ActiveUserInterceptor(check ActiveChecker, ttl time.Duration) grpc.UnarySer
 		if !e.state.Active {
 			return nil, status.Error(codes.Unauthenticated, "this account is not active")
 		}
-		if !ageGateOpen[info.FullMethod] {
+		// A staff token lives for hours: if the person was demoted since, it must stop working now.
+		if staffSurface(info.FullMethod) && e.state.Role != "" {
+			if tokenRole, _ := RoleFromContext(ctx); tokenRole != e.state.Role {
+				return nil, status.Error(codes.Unauthenticated, "your role changed: sign in again")
+			}
+		}
+		if !ageGateOpen[info.FullMethod] && !staffSurface(info.FullMethod) { // staff accounts have no birthday/terms of their own to finish
 			if !e.state.Adult {
 				return nil, status.Error(codes.FailedPrecondition, "add your date of birth (18+) to continue")
 			}
@@ -88,4 +95,10 @@ func ActiveUserInterceptor(check ActiveChecker, ttl time.Duration) grpc.UnarySer
 		}
 		return resp, err
 	}
+}
+
+// staffSurface: the admin RPCs and the two-factor RPCs (already restricted to staff roles by the auth interceptor).
+func staffSurface(method string) bool {
+	_, ok := methodPermission[method]
+	return ok || staffAuthMethods[method]
 }

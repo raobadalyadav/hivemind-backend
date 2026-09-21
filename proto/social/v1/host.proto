@@ -30,6 +30,7 @@ message ApplyForHostRequest {
   string id_document_url = 1;
   string bank_account_number = 2;
   string bank_ifsc = 3;
+  string pan = 4; // optional; sealed at rest like the bank details
 }
 
 message GetHostStatusRequest {}

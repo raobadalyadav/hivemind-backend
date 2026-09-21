@@ -1,0 +1,3 @@
+DELETE FROM sanctions WHERE case_id IS NULL;
+ALTER TABLE sanctions ALTER COLUMN case_id SET NOT NULL;
+ALTER TABLE venues DROP COLUMN IF EXISTS active;

@@ -19,6 +19,7 @@ import (
 	"github.com/hivemind/backend/config"
 	"github.com/hivemind/backend/internal/bookings"
 	"github.com/hivemind/backend/internal/chat"
+	"github.com/hivemind/backend/internal/host"
 	"github.com/hivemind/backend/internal/media"
 	"github.com/hivemind/backend/internal/moderation"
 	"github.com/hivemind/backend/internal/notifications"
@@ -31,6 +32,7 @@ import (
 	"github.com/hivemind/backend/pkg/idempotency"
 	"github.com/hivemind/backend/pkg/observability"
 	"github.com/hivemind/backend/pkg/push"
+	"github.com/hivemind/backend/pkg/security"
 )
 
 const outboxPollInterval = 2 * time.Second
@@ -92,7 +94,15 @@ func main() {
 	// moderationSvc is needed transitively by chat.Service's ReportSubmitter
 	// interface, even though the worker never calls chat.ReportMessage
 	// itself — see internal/chat/service.go.
+	hostSvc := host.NewService(host.NewRepository(pool).WithSealer(security.NewSealer(cfg.PayoutEncKey)), nil)
+	if cfg.CashfreePayoutClientID != "" { // otherwise payouts stay manual (admin panel)
+		hostSvc.WithPayouts(cashfree.NewPayoutsClient(cfg.CashfreePayoutClientID, cfg.CashfreePayoutSecret, cfg.CashfreeSandbox), logger)
+	} else {
+		hostSvc = nil
+	}
 	d := &deps{
+		pool:             pool,
+		hostSvc:          hostSvc,
 		chatSvc:          chat.NewService(chat.NewRepository(pool), moderation.NewService(moderation.NewRepository(pool)), moderation.NewScreener(), chat.NewTemplateIcebreaker()),
 		notificationsSvc: notifications.NewService(notifications.NewRepository(pool), emailSender, pushSender, logger),
 		// nil gateway/bookingOwner: the worker only calls
@@ -135,6 +145,8 @@ func main() {
 	}
 
 	go d.runJobs(ctx)
+	d.lastTick.Store(time.Now().Unix())
+	serveHealth(ctx, cfg.WorkerHealthPort, &d.lastTick, logger)
 
 	logger.Info("worker started", "poll_interval", outboxPollInterval.String(), "jobs_tick", jobsTickInterval.String())
 	ticker := time.NewTicker(outboxPollInterval)
@@ -146,6 +158,7 @@ func main() {
 			logger.Info("worker exited")
 			return
 		case <-ticker.C:
+			d.lastTick.Store(time.Now().Unix())
 			if err := eventbus.Drain(ctx, pool, publisher); err != nil {
 				logger.Error("outbox drain", "error", err)
 			}

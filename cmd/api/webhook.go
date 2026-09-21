@@ -85,6 +85,20 @@ func cashfreeWebhookHandler(paymentsSvc *payments.Service, promotionsSvc *promot
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+		if cashfree.IsDispute(event.Type) && event.Dispute != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), webhookHandlerTimeout)
+			defer cancel()
+			if err := paymentsSvc.RecordDispute(ctx, payments.Dispute{
+				GatewayID: event.Dispute.ID, OrderID: event.OrderID, Status: event.Dispute.Status,
+				AmountMinor: event.Dispute.AmountMinor, Reason: event.Dispute.Reason, DueBy: event.Dispute.RespondBy, Raw: body,
+			}); err != nil {
+				logger.Error("record dispute", "error", err, "dispute_id", event.Dispute.ID)
+				http.Error(w, "failed to process webhook", http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		if event.Type != cashfree.EventPaymentSuccess {
 			// Other event types (PAYMENT_FAILED_WEBHOOK, refund webhooks,
 			// etc.) are acknowledged but not acted on yet — TODO(phase3+):

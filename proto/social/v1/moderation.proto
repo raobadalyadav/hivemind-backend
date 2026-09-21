@@ -11,6 +11,10 @@ service ModerationService {
   rpc SubmitReport(SubmitReportRequest) returns (ModerationCase);
   rpc GetCase(GetCaseRequest) returns (ModerationCase);
   rpc ResolveCase(ResolveCaseRequest) returns (ModerationCase);
+  // AppealCase lets someone who is the subject of a resolved case (or was sanctioned because of it) contest the
+  // decision; a moderator decides it in the admin panel. Suspended/banned accounts can't call the API and appeal
+  // through support instead.
+  rpc AppealCase(AppealCaseRequest) returns (AppealCaseResponse);
   rpc BlockUser(BlockUserRequest) returns (BlockUserResponse);
   // Blocked-users list and undo (flow.md §44 Safety Center). Caller-keyed.
   rpc ListBlockedUsers(ListBlockedUsersRequest) returns (ListBlockedUsersResponse);
@@ -87,3 +91,13 @@ message UnblockUserRequest {
   string blocked_user_id = 1;
 }
 message UnblockUserResponse {}
+
+message AppealCaseRequest {
+  string case_id = 1;
+  string statement = 2; // 10–1000 characters
+}
+
+message AppealCaseResponse {
+  string appeal_id = 1;
+  string status = 2; // pending
+}

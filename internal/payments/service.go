@@ -331,3 +331,15 @@ func (s *Service) RecordRefundResult(ctx context.Context, refundID, status strin
 	}
 	return nil
 }
+
+// RecordDispute stores a chargeback from the gateway's webhook (idempotent).
+func (s *Service) RecordDispute(ctx context.Context, d Dispute) error {
+	if d.GatewayID == "" || d.Status == "" {
+		return ErrInvalidInput
+	}
+	isNew, err := s.repo.UpsertDispute(ctx, d)
+	if err == nil && isNew {
+		s.logger.Warn("CHARGEBACK opened: answer it before the deadline in the admin panel (Finance → Disputes)", "dispute", d.GatewayID, "order", d.OrderID, "amount_minor", d.AmountMinor)
+	}
+	return err
+}

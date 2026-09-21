@@ -34,5 +34,14 @@ func (c *Client) Send(ctx context.Context, deviceToken, title, body string, data
 		Notification: &messaging.Notification{Title: title, Body: body},
 		Data:         data,
 	})
+	if err != nil && messaging.IsUnregistered(err) {
+		return deadToken{err} // the app was uninstalled or the token rotated: the caller should forget it
+	}
 	return err
 }
+
+// deadToken marks a send failure that will never succeed for this token (see notifications' dispatchPush).
+type deadToken struct{ error }
+
+func (deadToken) DeadToken() bool { return true }
+func (d deadToken) Unwrap() error { return d.error }

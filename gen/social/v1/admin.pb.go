@@ -480,6 +480,9 @@ type GetDashboardStatsResponse struct {
 	Mau           int64                  `protobuf:"varint,2,opt,name=mau,proto3" json:"mau,omitempty"`
 	BookingsToday int64                  `protobuf:"varint,3,opt,name=bookings_today,json=bookingsToday,proto3" json:"bookings_today,omitempty"`
 	GmvMinorUnits int64                  `protobuf:"varint,4,opt,name=gmv_minor_units,json=gmvMinorUnits,proto3" json:"gmv_minor_units,omitempty"`
+	NewUsersToday int64                  `protobuf:"varint,5,opt,name=new_users_today,json=newUsersToday,proto3" json:"new_users_today,omitempty"`
+	Queues        *DashboardQueues       `protobuf:"bytes,6,opt,name=queues,proto3" json:"queues,omitempty"`
+	Last_14Days   []*DashboardDay        `protobuf:"bytes,7,rep,name=last_14_days,json=last14Days,proto3" json:"last_14_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -540,6 +543,27 @@ func (x *GetDashboardStatsResponse) GetGmvMinorUnits() int64 {
 		return x.GmvMinorUnits
 	}
 	return 0
+}
+
+func (x *GetDashboardStatsResponse) GetNewUsersToday() int64 {
+	if x != nil {
+		return x.NewUsersToday
+	}
+	return 0
+}
+
+func (x *GetDashboardStatsResponse) GetQueues() *DashboardQueues {
+	if x != nil {
+		return x.Queues
+	}
+	return nil
+}
+
+func (x *GetDashboardStatsResponse) GetLast_14Days() []*DashboardDay {
+	if x != nil {
+		return x.Last_14Days
+	}
+	return nil
 }
 
 type ApproveHostRequest struct {
@@ -2142,7 +2166,7 @@ var File_social_v1_admin_proto protoreflect.FileDescriptor
 
 const file_social_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x15social/v1/admin.proto\x12\tsocial.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16social/v1/common.proto\x1a\x1esocial/v1/external_event.proto\"T\n" +
+	"\x15social/v1/admin.proto\x12\tsocial.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16social/v1/common.proto\x1a\x1esocial/v1/external_event.proto\x1a\x1bsocial/v1/admin_panel.proto\"T\n" +
 	"\x10ListUsersRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12*\n" +
 	"\x04page\x18\x02 \x01(\v2\x16.social.v1.PageRequestR\x04page\"[\n" +
@@ -2169,12 +2193,16 @@ const file_social_v1_admin_proto_rawDesc = "" +
 	"\bactor_id\x18\x04 \x01(\tR\aactorId\"\x1f\n" +
 	"\x1dOverrideBookingStatusResponse\"3\n" +
 	"\x18GetDashboardStatsRequest\x12\x17\n" +
-	"\acity_id\x18\x01 \x01(\tR\x06cityId\"\x8e\x01\n" +
+	"\acity_id\x18\x01 \x01(\tR\x06cityId\"\xa5\x02\n" +
 	"\x19GetDashboardStatsResponse\x12\x10\n" +
 	"\x03dau\x18\x01 \x01(\x03R\x03dau\x12\x10\n" +
 	"\x03mau\x18\x02 \x01(\x03R\x03mau\x12%\n" +
 	"\x0ebookings_today\x18\x03 \x01(\x03R\rbookingsToday\x12&\n" +
-	"\x0fgmv_minor_units\x18\x04 \x01(\x03R\rgmvMinorUnits\"-\n" +
+	"\x0fgmv_minor_units\x18\x04 \x01(\x03R\rgmvMinorUnits\x12&\n" +
+	"\x0fnew_users_today\x18\x05 \x01(\x03R\rnewUsersToday\x122\n" +
+	"\x06queues\x18\x06 \x01(\v2\x1a.social.v1.DashboardQueuesR\x06queues\x129\n" +
+	"\flast_14_days\x18\a \x03(\v2\x17.social.v1.DashboardDayR\n" +
+	"last14Days\"-\n" +
 	"\x12ApproveHostRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x15\n" +
 	"\x13ApproveHostResponse\"9\n" +
@@ -2283,7 +2311,7 @@ const file_social_v1_admin_proto_rawDesc = "" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x1c\n" +
-	"\x1aReviewVerificationResponse2\xb3\r\n" +
+	"\x1aReviewVerificationResponse2\xb6!\n" +
 	"\fAdminService\x12F\n" +
 	"\tListUsers\x12\x1b.social.v1.ListUsersRequest\x1a\x1c.social.v1.ListUsersResponse\x12L\n" +
 	"\vSuspendUser\x12\x1d.social.v1.SuspendUserRequest\x1a\x1e.social.v1.SuspendUserResponse\x12L\n" +
@@ -2304,7 +2332,38 @@ const file_social_v1_admin_proto_rawDesc = "" +
 	"\x12ReviewVerification\x12$.social.v1.ReviewVerificationRequest\x1a%.social.v1.ReviewVerificationResponse\x12;\n" +
 	"\n" +
 	"CreateCity\x12\x1c.social.v1.CreateCityRequest\x1a\x0f.social.v1.City\x12[\n" +
-	"\x10UpdateCityStatus\x12\".social.v1.UpdateCityStatusRequest\x1a#.social.v1.UpdateCityStatusResponseB4Z2github.com/hivemind/backend/gen/social/v1;socialv1b\x06proto3"
+	"\x10UpdateCityStatus\x12\".social.v1.UpdateCityStatusRequest\x1a#.social.v1.UpdateCityStatusResponse\x12U\n" +
+	"\x0eListUsersAdmin\x12 .social.v1.ListUsersAdminRequest\x1a!.social.v1.ListUsersAdminResponse\x12J\n" +
+	"\fGetUserAdmin\x12\x1e.social.v1.GetUserAdminRequest\x1a\x1a.social.v1.AdminUserDetail\x12R\n" +
+	"\rSetUserStatus\x12\x1f.social.v1.SetUserStatusRequest\x1a .social.v1.SetUserStatusResponse\x12L\n" +
+	"\vSetUserRole\x12\x1d.social.v1.SetUserRoleRequest\x1a\x1e.social.v1.SetUserRoleResponse\x12F\n" +
+	"\tListStaff\x12\x1b.social.v1.ListStaffRequest\x1a\x1c.social.v1.ListStaffResponse\x12U\n" +
+	"\x0eResetStaffTotp\x12 .social.v1.ResetStaffTotpRequest\x1a!.social.v1.ResetStaffTotpResponse\x12U\n" +
+	"\x0eExportUserData\x12 .social.v1.ExportUserDataRequest\x1a!.social.v1.ExportUserDataResponse\x12U\n" +
+	"\x0eListPlansAdmin\x12 .social.v1.ListPlansAdminRequest\x1a!.social.v1.ListPlansAdminResponse\x12I\n" +
+	"\n" +
+	"ReviewPlan\x12\x1c.social.v1.ReviewPlanRequest\x1a\x1d.social.v1.ReviewPlanResponse\x12X\n" +
+	"\x0fCancelPlanAdmin\x12!.social.v1.CancelPlanAdminRequest\x1a\".social.v1.CancelPlanAdminResponse\x12^\n" +
+	"\x11ListBookingsAdmin\x12#.social.v1.ListBookingsAdminRequest\x1a$.social.v1.ListBookingsAdminResponse\x12^\n" +
+	"\x11ListPaymentsAdmin\x12#.social.v1.ListPaymentsAdminRequest\x1a$.social.v1.ListPaymentsAdminResponse\x12[\n" +
+	"\x10ListRefundsAdmin\x12\".social.v1.ListRefundsAdminRequest\x1a#.social.v1.ListRefundsAdminResponse\x12[\n" +
+	"\x10ListPayoutsAdmin\x12\".social.v1.ListPayoutsAdminRequest\x1a#.social.v1.ListPayoutsAdminResponse\x12[\n" +
+	"\x10MarkPayoutFailed\x12\".social.v1.MarkPayoutFailedRequest\x1a#.social.v1.MarkPayoutFailedResponse\x12^\n" +
+	"\x11ListDisputesAdmin\x12#.social.v1.ListDisputesAdminRequest\x1a$.social.v1.ListDisputesAdminResponse\x12j\n" +
+	"\x15ReconciliationSummary\x12'.social.v1.ReconciliationSummaryRequest\x1a(.social.v1.ReconciliationSummaryResponse\x12g\n" +
+	"\x14ListHostApplications\x12&.social.v1.ListHostApplicationsRequest\x1a'.social.v1.ListHostApplicationsResponse\x12I\n" +
+	"\n" +
+	"RejectHost\x12\x1c.social.v1.RejectHostRequest\x1a\x1d.social.v1.RejectHostResponse\x12U\n" +
+	"\x0eListCasesAdmin\x12 .social.v1.ListCasesAdminRequest\x1a!.social.v1.ListCasesAdminResponse\x12L\n" +
+	"\vListAppeals\x12\x1d.social.v1.ListAppealsRequest\x1a\x1e.social.v1.ListAppealsResponse\x12O\n" +
+	"\fDecideAppeal\x12\x1e.social.v1.DecideAppealRequest\x1a\x1f.social.v1.DecideAppealResponse\x12R\n" +
+	"\rIssueSanction\x12\x1f.social.v1.IssueSanctionRequest\x1a .social.v1.IssueSanctionResponse\x12U\n" +
+	"\x0eRevokeSanction\x12 .social.v1.RevokeSanctionRequest\x1a!.social.v1.RevokeSanctionResponse\x12X\n" +
+	"\x0fAdminListCities\x12!.social.v1.AdminListCitiesRequest\x1a\".social.v1.AdminListCitiesResponse\x12p\n" +
+	"\x17AdminListExternalEvents\x12).social.v1.AdminListExternalEventsRequest\x1a*.social.v1.AdminListExternalEventsResponse\x12X\n" +
+	"\x0fAdminListVenues\x12!.social.v1.AdminListVenuesRequest\x1a\".social.v1.AdminListVenuesResponse\x12X\n" +
+	"\x0fDeactivateVenue\x12!.social.v1.DeactivateVenueRequest\x1a\".social.v1.DeactivateVenueResponse\x12R\n" +
+	"\rListAuditLogs\x12\x1f.social.v1.ListAuditLogsRequest\x1a .social.v1.ListAuditLogsResponseB4Z2github.com/hivemind/backend/gen/social/v1;socialv1b\x06proto3"
 
 var (
 	file_social_v1_admin_proto_rawDescOnce sync.Once
@@ -2361,67 +2420,187 @@ var file_social_v1_admin_proto_goTypes = []any{
 	(*ReviewVerificationResponse)(nil),       // 38: social.v1.ReviewVerificationResponse
 	(*PageRequest)(nil),                      // 39: social.v1.PageRequest
 	(*PageResponse)(nil),                     // 40: social.v1.PageResponse
-	(*timestamppb.Timestamp)(nil),            // 41: google.protobuf.Timestamp
-	(*ExternalEvent)(nil),                    // 42: social.v1.ExternalEvent
+	(*DashboardQueues)(nil),                  // 41: social.v1.DashboardQueues
+	(*DashboardDay)(nil),                     // 42: social.v1.DashboardDay
+	(*timestamppb.Timestamp)(nil),            // 43: google.protobuf.Timestamp
+	(*ListUsersAdminRequest)(nil),            // 44: social.v1.ListUsersAdminRequest
+	(*GetUserAdminRequest)(nil),              // 45: social.v1.GetUserAdminRequest
+	(*SetUserStatusRequest)(nil),             // 46: social.v1.SetUserStatusRequest
+	(*SetUserRoleRequest)(nil),               // 47: social.v1.SetUserRoleRequest
+	(*ListStaffRequest)(nil),                 // 48: social.v1.ListStaffRequest
+	(*ResetStaffTotpRequest)(nil),            // 49: social.v1.ResetStaffTotpRequest
+	(*ExportUserDataRequest)(nil),            // 50: social.v1.ExportUserDataRequest
+	(*ListPlansAdminRequest)(nil),            // 51: social.v1.ListPlansAdminRequest
+	(*ReviewPlanRequest)(nil),                // 52: social.v1.ReviewPlanRequest
+	(*CancelPlanAdminRequest)(nil),           // 53: social.v1.CancelPlanAdminRequest
+	(*ListBookingsAdminRequest)(nil),         // 54: social.v1.ListBookingsAdminRequest
+	(*ListPaymentsAdminRequest)(nil),         // 55: social.v1.ListPaymentsAdminRequest
+	(*ListRefundsAdminRequest)(nil),          // 56: social.v1.ListRefundsAdminRequest
+	(*ListPayoutsAdminRequest)(nil),          // 57: social.v1.ListPayoutsAdminRequest
+	(*MarkPayoutFailedRequest)(nil),          // 58: social.v1.MarkPayoutFailedRequest
+	(*ListDisputesAdminRequest)(nil),         // 59: social.v1.ListDisputesAdminRequest
+	(*ReconciliationSummaryRequest)(nil),     // 60: social.v1.ReconciliationSummaryRequest
+	(*ListHostApplicationsRequest)(nil),      // 61: social.v1.ListHostApplicationsRequest
+	(*RejectHostRequest)(nil),                // 62: social.v1.RejectHostRequest
+	(*ListCasesAdminRequest)(nil),            // 63: social.v1.ListCasesAdminRequest
+	(*ListAppealsRequest)(nil),               // 64: social.v1.ListAppealsRequest
+	(*DecideAppealRequest)(nil),              // 65: social.v1.DecideAppealRequest
+	(*IssueSanctionRequest)(nil),             // 66: social.v1.IssueSanctionRequest
+	(*RevokeSanctionRequest)(nil),            // 67: social.v1.RevokeSanctionRequest
+	(*AdminListCitiesRequest)(nil),           // 68: social.v1.AdminListCitiesRequest
+	(*AdminListExternalEventsRequest)(nil),   // 69: social.v1.AdminListExternalEventsRequest
+	(*AdminListVenuesRequest)(nil),           // 70: social.v1.AdminListVenuesRequest
+	(*DeactivateVenueRequest)(nil),           // 71: social.v1.DeactivateVenueRequest
+	(*ListAuditLogsRequest)(nil),             // 72: social.v1.ListAuditLogsRequest
+	(*ExternalEvent)(nil),                    // 73: social.v1.ExternalEvent
+	(*ListUsersAdminResponse)(nil),           // 74: social.v1.ListUsersAdminResponse
+	(*AdminUserDetail)(nil),                  // 75: social.v1.AdminUserDetail
+	(*SetUserStatusResponse)(nil),            // 76: social.v1.SetUserStatusResponse
+	(*SetUserRoleResponse)(nil),              // 77: social.v1.SetUserRoleResponse
+	(*ListStaffResponse)(nil),                // 78: social.v1.ListStaffResponse
+	(*ResetStaffTotpResponse)(nil),           // 79: social.v1.ResetStaffTotpResponse
+	(*ExportUserDataResponse)(nil),           // 80: social.v1.ExportUserDataResponse
+	(*ListPlansAdminResponse)(nil),           // 81: social.v1.ListPlansAdminResponse
+	(*ReviewPlanResponse)(nil),               // 82: social.v1.ReviewPlanResponse
+	(*CancelPlanAdminResponse)(nil),          // 83: social.v1.CancelPlanAdminResponse
+	(*ListBookingsAdminResponse)(nil),        // 84: social.v1.ListBookingsAdminResponse
+	(*ListPaymentsAdminResponse)(nil),        // 85: social.v1.ListPaymentsAdminResponse
+	(*ListRefundsAdminResponse)(nil),         // 86: social.v1.ListRefundsAdminResponse
+	(*ListPayoutsAdminResponse)(nil),         // 87: social.v1.ListPayoutsAdminResponse
+	(*MarkPayoutFailedResponse)(nil),         // 88: social.v1.MarkPayoutFailedResponse
+	(*ListDisputesAdminResponse)(nil),        // 89: social.v1.ListDisputesAdminResponse
+	(*ReconciliationSummaryResponse)(nil),    // 90: social.v1.ReconciliationSummaryResponse
+	(*ListHostApplicationsResponse)(nil),     // 91: social.v1.ListHostApplicationsResponse
+	(*RejectHostResponse)(nil),               // 92: social.v1.RejectHostResponse
+	(*ListCasesAdminResponse)(nil),           // 93: social.v1.ListCasesAdminResponse
+	(*ListAppealsResponse)(nil),              // 94: social.v1.ListAppealsResponse
+	(*DecideAppealResponse)(nil),             // 95: social.v1.DecideAppealResponse
+	(*IssueSanctionResponse)(nil),            // 96: social.v1.IssueSanctionResponse
+	(*RevokeSanctionResponse)(nil),           // 97: social.v1.RevokeSanctionResponse
+	(*AdminListCitiesResponse)(nil),          // 98: social.v1.AdminListCitiesResponse
+	(*AdminListExternalEventsResponse)(nil),  // 99: social.v1.AdminListExternalEventsResponse
+	(*AdminListVenuesResponse)(nil),          // 100: social.v1.AdminListVenuesResponse
+	(*DeactivateVenueResponse)(nil),          // 101: social.v1.DeactivateVenueResponse
+	(*ListAuditLogsResponse)(nil),            // 102: social.v1.ListAuditLogsResponse
 }
 var file_social_v1_admin_proto_depIdxs = []int32{
-	39, // 0: social.v1.ListUsersRequest.page:type_name -> social.v1.PageRequest
-	40, // 1: social.v1.ListUsersResponse.page:type_name -> social.v1.PageResponse
-	39, // 2: social.v1.ListReportsRequest.page:type_name -> social.v1.PageRequest
-	40, // 3: social.v1.ListReportsResponse.page:type_name -> social.v1.PageResponse
-	41, // 4: social.v1.CreateCouponRequest.expires_at:type_name -> google.protobuf.Timestamp
-	39, // 5: social.v1.ListCouponsRequest.page:type_name -> social.v1.PageRequest
-	17, // 6: social.v1.ListCouponsResponse.coupons:type_name -> social.v1.Coupon
-	40, // 7: social.v1.ListCouponsResponse.page:type_name -> social.v1.PageResponse
-	41, // 8: social.v1.SOSEvent.created_at:type_name -> google.protobuf.Timestamp
-	26, // 9: social.v1.ListSOSEventsResponse.events:type_name -> social.v1.SOSEvent
-	41, // 10: social.v1.CreateExternalEventRequest.starts_at:type_name -> google.protobuf.Timestamp
-	41, // 11: social.v1.CreateExternalEventRequest.ends_at:type_name -> google.protobuf.Timestamp
-	41, // 12: social.v1.VerificationRequest.created_at:type_name -> google.protobuf.Timestamp
-	34, // 13: social.v1.ListVerificationRequestsResponse.requests:type_name -> social.v1.VerificationRequest
-	0,  // 14: social.v1.AdminService.ListUsers:input_type -> social.v1.ListUsersRequest
-	2,  // 15: social.v1.AdminService.SuspendUser:input_type -> social.v1.SuspendUserRequest
-	4,  // 16: social.v1.AdminService.ListReports:input_type -> social.v1.ListReportsRequest
-	6,  // 17: social.v1.AdminService.OverrideBookingStatus:input_type -> social.v1.OverrideBookingStatusRequest
-	8,  // 18: social.v1.AdminService.GetDashboardStats:input_type -> social.v1.GetDashboardStatsRequest
-	10, // 19: social.v1.AdminService.ApproveHost:input_type -> social.v1.ApproveHostRequest
-	12, // 20: social.v1.AdminService.MarkPayoutProcessed:input_type -> social.v1.MarkPayoutProcessedRequest
-	14, // 21: social.v1.AdminService.AdminGrantCredit:input_type -> social.v1.AdminGrantCreditRequest
-	16, // 22: social.v1.AdminService.CreateCoupon:input_type -> social.v1.CreateCouponRequest
-	18, // 23: social.v1.AdminService.ListCoupons:input_type -> social.v1.ListCouponsRequest
-	20, // 24: social.v1.AdminService.DeactivateCoupon:input_type -> social.v1.DeactivateCouponRequest
-	27, // 25: social.v1.AdminService.ListSOSEvents:input_type -> social.v1.ListSOSEventsRequest
-	29, // 26: social.v1.AdminService.AcknowledgeSOSEvent:input_type -> social.v1.AcknowledgeSOSEventRequest
-	31, // 27: social.v1.AdminService.CreateExternalEvent:input_type -> social.v1.CreateExternalEventRequest
-	32, // 28: social.v1.AdminService.DeactivateExternalEvent:input_type -> social.v1.DeactivateExternalEventRequest
-	35, // 29: social.v1.AdminService.ListVerificationRequests:input_type -> social.v1.ListVerificationRequestsRequest
-	37, // 30: social.v1.AdminService.ReviewVerification:input_type -> social.v1.ReviewVerificationRequest
-	23, // 31: social.v1.AdminService.CreateCity:input_type -> social.v1.CreateCityRequest
-	24, // 32: social.v1.AdminService.UpdateCityStatus:input_type -> social.v1.UpdateCityStatusRequest
-	1,  // 33: social.v1.AdminService.ListUsers:output_type -> social.v1.ListUsersResponse
-	3,  // 34: social.v1.AdminService.SuspendUser:output_type -> social.v1.SuspendUserResponse
-	5,  // 35: social.v1.AdminService.ListReports:output_type -> social.v1.ListReportsResponse
-	7,  // 36: social.v1.AdminService.OverrideBookingStatus:output_type -> social.v1.OverrideBookingStatusResponse
-	9,  // 37: social.v1.AdminService.GetDashboardStats:output_type -> social.v1.GetDashboardStatsResponse
-	11, // 38: social.v1.AdminService.ApproveHost:output_type -> social.v1.ApproveHostResponse
-	13, // 39: social.v1.AdminService.MarkPayoutProcessed:output_type -> social.v1.MarkPayoutProcessedResponse
-	15, // 40: social.v1.AdminService.AdminGrantCredit:output_type -> social.v1.AdminGrantCreditResponse
-	17, // 41: social.v1.AdminService.CreateCoupon:output_type -> social.v1.Coupon
-	19, // 42: social.v1.AdminService.ListCoupons:output_type -> social.v1.ListCouponsResponse
-	21, // 43: social.v1.AdminService.DeactivateCoupon:output_type -> social.v1.DeactivateCouponResponse
-	28, // 44: social.v1.AdminService.ListSOSEvents:output_type -> social.v1.ListSOSEventsResponse
-	30, // 45: social.v1.AdminService.AcknowledgeSOSEvent:output_type -> social.v1.AcknowledgeSOSEventResponse
-	42, // 46: social.v1.AdminService.CreateExternalEvent:output_type -> social.v1.ExternalEvent
-	33, // 47: social.v1.AdminService.DeactivateExternalEvent:output_type -> social.v1.DeactivateExternalEventResponse
-	36, // 48: social.v1.AdminService.ListVerificationRequests:output_type -> social.v1.ListVerificationRequestsResponse
-	38, // 49: social.v1.AdminService.ReviewVerification:output_type -> social.v1.ReviewVerificationResponse
-	22, // 50: social.v1.AdminService.CreateCity:output_type -> social.v1.City
-	25, // 51: social.v1.AdminService.UpdateCityStatus:output_type -> social.v1.UpdateCityStatusResponse
-	33, // [33:52] is the sub-list for method output_type
-	14, // [14:33] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	39,  // 0: social.v1.ListUsersRequest.page:type_name -> social.v1.PageRequest
+	40,  // 1: social.v1.ListUsersResponse.page:type_name -> social.v1.PageResponse
+	39,  // 2: social.v1.ListReportsRequest.page:type_name -> social.v1.PageRequest
+	40,  // 3: social.v1.ListReportsResponse.page:type_name -> social.v1.PageResponse
+	41,  // 4: social.v1.GetDashboardStatsResponse.queues:type_name -> social.v1.DashboardQueues
+	42,  // 5: social.v1.GetDashboardStatsResponse.last_14_days:type_name -> social.v1.DashboardDay
+	43,  // 6: social.v1.CreateCouponRequest.expires_at:type_name -> google.protobuf.Timestamp
+	39,  // 7: social.v1.ListCouponsRequest.page:type_name -> social.v1.PageRequest
+	17,  // 8: social.v1.ListCouponsResponse.coupons:type_name -> social.v1.Coupon
+	40,  // 9: social.v1.ListCouponsResponse.page:type_name -> social.v1.PageResponse
+	43,  // 10: social.v1.SOSEvent.created_at:type_name -> google.protobuf.Timestamp
+	26,  // 11: social.v1.ListSOSEventsResponse.events:type_name -> social.v1.SOSEvent
+	43,  // 12: social.v1.CreateExternalEventRequest.starts_at:type_name -> google.protobuf.Timestamp
+	43,  // 13: social.v1.CreateExternalEventRequest.ends_at:type_name -> google.protobuf.Timestamp
+	43,  // 14: social.v1.VerificationRequest.created_at:type_name -> google.protobuf.Timestamp
+	34,  // 15: social.v1.ListVerificationRequestsResponse.requests:type_name -> social.v1.VerificationRequest
+	0,   // 16: social.v1.AdminService.ListUsers:input_type -> social.v1.ListUsersRequest
+	2,   // 17: social.v1.AdminService.SuspendUser:input_type -> social.v1.SuspendUserRequest
+	4,   // 18: social.v1.AdminService.ListReports:input_type -> social.v1.ListReportsRequest
+	6,   // 19: social.v1.AdminService.OverrideBookingStatus:input_type -> social.v1.OverrideBookingStatusRequest
+	8,   // 20: social.v1.AdminService.GetDashboardStats:input_type -> social.v1.GetDashboardStatsRequest
+	10,  // 21: social.v1.AdminService.ApproveHost:input_type -> social.v1.ApproveHostRequest
+	12,  // 22: social.v1.AdminService.MarkPayoutProcessed:input_type -> social.v1.MarkPayoutProcessedRequest
+	14,  // 23: social.v1.AdminService.AdminGrantCredit:input_type -> social.v1.AdminGrantCreditRequest
+	16,  // 24: social.v1.AdminService.CreateCoupon:input_type -> social.v1.CreateCouponRequest
+	18,  // 25: social.v1.AdminService.ListCoupons:input_type -> social.v1.ListCouponsRequest
+	20,  // 26: social.v1.AdminService.DeactivateCoupon:input_type -> social.v1.DeactivateCouponRequest
+	27,  // 27: social.v1.AdminService.ListSOSEvents:input_type -> social.v1.ListSOSEventsRequest
+	29,  // 28: social.v1.AdminService.AcknowledgeSOSEvent:input_type -> social.v1.AcknowledgeSOSEventRequest
+	31,  // 29: social.v1.AdminService.CreateExternalEvent:input_type -> social.v1.CreateExternalEventRequest
+	32,  // 30: social.v1.AdminService.DeactivateExternalEvent:input_type -> social.v1.DeactivateExternalEventRequest
+	35,  // 31: social.v1.AdminService.ListVerificationRequests:input_type -> social.v1.ListVerificationRequestsRequest
+	37,  // 32: social.v1.AdminService.ReviewVerification:input_type -> social.v1.ReviewVerificationRequest
+	23,  // 33: social.v1.AdminService.CreateCity:input_type -> social.v1.CreateCityRequest
+	24,  // 34: social.v1.AdminService.UpdateCityStatus:input_type -> social.v1.UpdateCityStatusRequest
+	44,  // 35: social.v1.AdminService.ListUsersAdmin:input_type -> social.v1.ListUsersAdminRequest
+	45,  // 36: social.v1.AdminService.GetUserAdmin:input_type -> social.v1.GetUserAdminRequest
+	46,  // 37: social.v1.AdminService.SetUserStatus:input_type -> social.v1.SetUserStatusRequest
+	47,  // 38: social.v1.AdminService.SetUserRole:input_type -> social.v1.SetUserRoleRequest
+	48,  // 39: social.v1.AdminService.ListStaff:input_type -> social.v1.ListStaffRequest
+	49,  // 40: social.v1.AdminService.ResetStaffTotp:input_type -> social.v1.ResetStaffTotpRequest
+	50,  // 41: social.v1.AdminService.ExportUserData:input_type -> social.v1.ExportUserDataRequest
+	51,  // 42: social.v1.AdminService.ListPlansAdmin:input_type -> social.v1.ListPlansAdminRequest
+	52,  // 43: social.v1.AdminService.ReviewPlan:input_type -> social.v1.ReviewPlanRequest
+	53,  // 44: social.v1.AdminService.CancelPlanAdmin:input_type -> social.v1.CancelPlanAdminRequest
+	54,  // 45: social.v1.AdminService.ListBookingsAdmin:input_type -> social.v1.ListBookingsAdminRequest
+	55,  // 46: social.v1.AdminService.ListPaymentsAdmin:input_type -> social.v1.ListPaymentsAdminRequest
+	56,  // 47: social.v1.AdminService.ListRefundsAdmin:input_type -> social.v1.ListRefundsAdminRequest
+	57,  // 48: social.v1.AdminService.ListPayoutsAdmin:input_type -> social.v1.ListPayoutsAdminRequest
+	58,  // 49: social.v1.AdminService.MarkPayoutFailed:input_type -> social.v1.MarkPayoutFailedRequest
+	59,  // 50: social.v1.AdminService.ListDisputesAdmin:input_type -> social.v1.ListDisputesAdminRequest
+	60,  // 51: social.v1.AdminService.ReconciliationSummary:input_type -> social.v1.ReconciliationSummaryRequest
+	61,  // 52: social.v1.AdminService.ListHostApplications:input_type -> social.v1.ListHostApplicationsRequest
+	62,  // 53: social.v1.AdminService.RejectHost:input_type -> social.v1.RejectHostRequest
+	63,  // 54: social.v1.AdminService.ListCasesAdmin:input_type -> social.v1.ListCasesAdminRequest
+	64,  // 55: social.v1.AdminService.ListAppeals:input_type -> social.v1.ListAppealsRequest
+	65,  // 56: social.v1.AdminService.DecideAppeal:input_type -> social.v1.DecideAppealRequest
+	66,  // 57: social.v1.AdminService.IssueSanction:input_type -> social.v1.IssueSanctionRequest
+	67,  // 58: social.v1.AdminService.RevokeSanction:input_type -> social.v1.RevokeSanctionRequest
+	68,  // 59: social.v1.AdminService.AdminListCities:input_type -> social.v1.AdminListCitiesRequest
+	69,  // 60: social.v1.AdminService.AdminListExternalEvents:input_type -> social.v1.AdminListExternalEventsRequest
+	70,  // 61: social.v1.AdminService.AdminListVenues:input_type -> social.v1.AdminListVenuesRequest
+	71,  // 62: social.v1.AdminService.DeactivateVenue:input_type -> social.v1.DeactivateVenueRequest
+	72,  // 63: social.v1.AdminService.ListAuditLogs:input_type -> social.v1.ListAuditLogsRequest
+	1,   // 64: social.v1.AdminService.ListUsers:output_type -> social.v1.ListUsersResponse
+	3,   // 65: social.v1.AdminService.SuspendUser:output_type -> social.v1.SuspendUserResponse
+	5,   // 66: social.v1.AdminService.ListReports:output_type -> social.v1.ListReportsResponse
+	7,   // 67: social.v1.AdminService.OverrideBookingStatus:output_type -> social.v1.OverrideBookingStatusResponse
+	9,   // 68: social.v1.AdminService.GetDashboardStats:output_type -> social.v1.GetDashboardStatsResponse
+	11,  // 69: social.v1.AdminService.ApproveHost:output_type -> social.v1.ApproveHostResponse
+	13,  // 70: social.v1.AdminService.MarkPayoutProcessed:output_type -> social.v1.MarkPayoutProcessedResponse
+	15,  // 71: social.v1.AdminService.AdminGrantCredit:output_type -> social.v1.AdminGrantCreditResponse
+	17,  // 72: social.v1.AdminService.CreateCoupon:output_type -> social.v1.Coupon
+	19,  // 73: social.v1.AdminService.ListCoupons:output_type -> social.v1.ListCouponsResponse
+	21,  // 74: social.v1.AdminService.DeactivateCoupon:output_type -> social.v1.DeactivateCouponResponse
+	28,  // 75: social.v1.AdminService.ListSOSEvents:output_type -> social.v1.ListSOSEventsResponse
+	30,  // 76: social.v1.AdminService.AcknowledgeSOSEvent:output_type -> social.v1.AcknowledgeSOSEventResponse
+	73,  // 77: social.v1.AdminService.CreateExternalEvent:output_type -> social.v1.ExternalEvent
+	33,  // 78: social.v1.AdminService.DeactivateExternalEvent:output_type -> social.v1.DeactivateExternalEventResponse
+	36,  // 79: social.v1.AdminService.ListVerificationRequests:output_type -> social.v1.ListVerificationRequestsResponse
+	38,  // 80: social.v1.AdminService.ReviewVerification:output_type -> social.v1.ReviewVerificationResponse
+	22,  // 81: social.v1.AdminService.CreateCity:output_type -> social.v1.City
+	25,  // 82: social.v1.AdminService.UpdateCityStatus:output_type -> social.v1.UpdateCityStatusResponse
+	74,  // 83: social.v1.AdminService.ListUsersAdmin:output_type -> social.v1.ListUsersAdminResponse
+	75,  // 84: social.v1.AdminService.GetUserAdmin:output_type -> social.v1.AdminUserDetail
+	76,  // 85: social.v1.AdminService.SetUserStatus:output_type -> social.v1.SetUserStatusResponse
+	77,  // 86: social.v1.AdminService.SetUserRole:output_type -> social.v1.SetUserRoleResponse
+	78,  // 87: social.v1.AdminService.ListStaff:output_type -> social.v1.ListStaffResponse
+	79,  // 88: social.v1.AdminService.ResetStaffTotp:output_type -> social.v1.ResetStaffTotpResponse
+	80,  // 89: social.v1.AdminService.ExportUserData:output_type -> social.v1.ExportUserDataResponse
+	81,  // 90: social.v1.AdminService.ListPlansAdmin:output_type -> social.v1.ListPlansAdminResponse
+	82,  // 91: social.v1.AdminService.ReviewPlan:output_type -> social.v1.ReviewPlanResponse
+	83,  // 92: social.v1.AdminService.CancelPlanAdmin:output_type -> social.v1.CancelPlanAdminResponse
+	84,  // 93: social.v1.AdminService.ListBookingsAdmin:output_type -> social.v1.ListBookingsAdminResponse
+	85,  // 94: social.v1.AdminService.ListPaymentsAdmin:output_type -> social.v1.ListPaymentsAdminResponse
+	86,  // 95: social.v1.AdminService.ListRefundsAdmin:output_type -> social.v1.ListRefundsAdminResponse
+	87,  // 96: social.v1.AdminService.ListPayoutsAdmin:output_type -> social.v1.ListPayoutsAdminResponse
+	88,  // 97: social.v1.AdminService.MarkPayoutFailed:output_type -> social.v1.MarkPayoutFailedResponse
+	89,  // 98: social.v1.AdminService.ListDisputesAdmin:output_type -> social.v1.ListDisputesAdminResponse
+	90,  // 99: social.v1.AdminService.ReconciliationSummary:output_type -> social.v1.ReconciliationSummaryResponse
+	91,  // 100: social.v1.AdminService.ListHostApplications:output_type -> social.v1.ListHostApplicationsResponse
+	92,  // 101: social.v1.AdminService.RejectHost:output_type -> social.v1.RejectHostResponse
+	93,  // 102: social.v1.AdminService.ListCasesAdmin:output_type -> social.v1.ListCasesAdminResponse
+	94,  // 103: social.v1.AdminService.ListAppeals:output_type -> social.v1.ListAppealsResponse
+	95,  // 104: social.v1.AdminService.DecideAppeal:output_type -> social.v1.DecideAppealResponse
+	96,  // 105: social.v1.AdminService.IssueSanction:output_type -> social.v1.IssueSanctionResponse
+	97,  // 106: social.v1.AdminService.RevokeSanction:output_type -> social.v1.RevokeSanctionResponse
+	98,  // 107: social.v1.AdminService.AdminListCities:output_type -> social.v1.AdminListCitiesResponse
+	99,  // 108: social.v1.AdminService.AdminListExternalEvents:output_type -> social.v1.AdminListExternalEventsResponse
+	100, // 109: social.v1.AdminService.AdminListVenues:output_type -> social.v1.AdminListVenuesResponse
+	101, // 110: social.v1.AdminService.DeactivateVenue:output_type -> social.v1.DeactivateVenueResponse
+	102, // 111: social.v1.AdminService.ListAuditLogs:output_type -> social.v1.ListAuditLogsResponse
+	64,  // [64:112] is the sub-list for method output_type
+	16,  // [16:64] is the sub-list for method input_type
+	16,  // [16:16] is the sub-list for extension type_name
+	16,  // [16:16] is the sub-list for extension extendee
+	0,   // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_social_v1_admin_proto_init() }
@@ -2431,6 +2610,7 @@ func file_social_v1_admin_proto_init() {
 	}
 	file_social_v1_common_proto_init()
 	file_social_v1_external_event_proto_init()
+	file_social_v1_admin_panel_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

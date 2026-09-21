@@ -147,6 +147,9 @@ message Plan {
   bool saved_by_me = 23;
   double host_rating_avg = 24;   // average review rating over all of the host's plans (0 if none)
   int32 host_rating_count = 25;  // number of those reviews
+  // Paid plans by hosts who aren't approved yet wait for review; only the host sees them until then.
+  string review_status = 26;     // approved | pending | rejected
+  string review_note = 27;       // why it was rejected
 }
 
 message CreatePlanRequest {

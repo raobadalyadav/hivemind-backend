@@ -47,8 +47,7 @@ func (h *Handler) GetCase(ctx context.Context, req *socialv1.GetCaseRequest) (*s
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	role, _ := grpcmiddleware.RoleFromContext(ctx)
-	c, err := h.svc.GetCase(ctx, req.GetId(), callerID, grpcmiddleware.IsAdminRole(role))
+	c, err := h.svc.GetCase(ctx, req.GetId(), callerID, grpcmiddleware.StaffCan(ctx, grpcmiddleware.PermCases))
 	if err != nil {
 		return nil, status.Error(codes.NotFound, "case not found")
 	}
@@ -67,6 +66,23 @@ func (h *Handler) ResolveCase(ctx context.Context, req *socialv1.ResolveCaseRequ
 		return nil, status.Error(codes.NotFound, "case not found")
 	}
 	return toProto(c), nil
+}
+
+func (h *Handler) AppealCase(ctx context.Context, req *socialv1.AppealCaseRequest) (*socialv1.AppealCaseResponse, error) {
+	callerID, ok := grpcmiddleware.UserIDFromContext(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "auth required")
+	}
+	id, err := h.svc.AppealCase(ctx, req.GetCaseId(), callerID, req.GetStatement())
+	switch {
+	case err == ErrInvalidInput:
+		return nil, status.Error(codes.InvalidArgument, "write between 10 and 1000 characters explaining why the decision is wrong")
+	case err == ErrNotEligible:
+		return nil, status.Error(codes.FailedPrecondition, err.Error())
+	case err != nil:
+		return nil, status.Error(codes.Internal, "failed to file the appeal")
+	}
+	return &socialv1.AppealCaseResponse{AppealId: id, Status: "pending"}, nil
 }
 
 func (h *Handler) GetTrustBadges(ctx context.Context, req *socialv1.GetTrustBadgesRequest) (*socialv1.TrustBadges, error) {

@@ -4,9 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync/atomic"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/hivemind/backend/internal/bookings"
 	"github.com/hivemind/backend/internal/chat"
+	"github.com/hivemind/backend/internal/host"
 	"github.com/hivemind/backend/internal/media"
 	"github.com/hivemind/backend/internal/notifications"
 	"github.com/hivemind/backend/internal/payments"
@@ -19,6 +23,9 @@ import (
 // deps holds the services worker event handlers call into — real business
 // logic, not just logging, for the events plans/bookings actually emit.
 type deps struct {
+	pool             *pgxpool.Pool
+	hostSvc          *host.Service
+	lastTick         atomic.Int64 // unix seconds of the last outbox/job loop turn, for /healthz
 	chatSvc          *chat.Service
 	notificationsSvc *notifications.Service
 	paymentsSvc      *payments.Service

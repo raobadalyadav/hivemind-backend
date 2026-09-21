@@ -11,11 +11,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/hivemind/backend/pkg/security"
 )
 
 var (
 	ErrPayoutAccountNotFound = errors.New("host: payout account not found")
 	ErrPayoutNotFound        = errors.New("host: payout not found")
+	ErrNoSealer              = errors.New("host: bank details can't be stored without an encryption key (PAYOUT_ENC_KEY)")
 )
 
 type PayoutAccount struct {
@@ -40,34 +43,60 @@ type Dashboard struct {
 }
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	sealer *security.Sealer
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
+// bankDetails is what gets sealed: it is stored as {"enc": "<sealed>"} and never written in the clear.
 type bankDetails struct {
 	AccountNumber string `json:"account_number"`
 	IFSC          string `json:"ifsc"`
 }
 
+// WithSealer sets the key that protects bank details and PAN at rest (PAYOUT_ENC_KEY).
+func (r *Repository) WithSealer(s *security.Sealer) *Repository {
+	r.sealer = s
+	return r
+}
+
 // ApplyForHost upserts the host's payout_accounts row — idempotent via the
 // UNIQUE(host_id) constraint (migration 0023), status always stays
 // 'pending' here; only admin.ApproveHost flips it to 'active'.
-func (r *Repository) ApplyForHost(ctx context.Context, hostID, idDocumentURL, bankAccountNumber, bankIFSC string) (*PayoutAccount, error) {
-	details, err := json.Marshal(bankDetails{AccountNumber: bankAccountNumber, IFSC: bankIFSC})
+func (r *Repository) ApplyForHost(ctx context.Context, hostID, idDocumentURL, bankAccountNumber, bankIFSC, pan string) (*PayoutAccount, error) {
+	if r.sealer == nil {
+		return nil, ErrNoSealer // never fall back to storing bank details in the clear
+	}
+	raw, err := json.Marshal(bankDetails{AccountNumber: bankAccountNumber, IFSC: bankIFSC})
 	if err != nil {
 		return nil, err
 	}
+	sealed, err := r.sealer.Seal(string(raw), hostID)
+	if err != nil {
+		return nil, err
+	}
+	details, _ := json.Marshal(map[string]string{"enc": sealed})
+	panEnc := ""
+	if pan != "" {
+		if panEnc, err = r.sealer.Seal(pan, hostID); err != nil {
+			return nil, err
+		}
+	}
+	last4 := bankAccountNumber[len(bankAccountNumber)-4:]
 	var a PayoutAccount
 	a.HostID = hostID
+	// re-applying after a rejection puts the application back in the queue
 	err = r.pool.QueryRow(ctx, `
-		INSERT INTO payout_accounts (host_id, id_document_url, bank_details, status)
-		VALUES ($1, $2, $3, 'pending')
-		ON CONFLICT (host_id) DO UPDATE SET id_document_url = $2, bank_details = $3
+		INSERT INTO payout_accounts (host_id, id_document_url, bank_details, bank_last4, ifsc, pan_enc, status)
+		VALUES ($1, $2, $3, $4, $5, $6, 'pending')
+		ON CONFLICT (host_id) DO UPDATE SET id_document_url = $2, bank_details = $3, bank_last4 = $4, ifsc = $5, pan_enc = $6,
+		  status = CASE WHEN payout_accounts.status = 'rejected' THEN 'pending'::payout_account_status ELSE payout_accounts.status END,
+		  reject_reason = ''
 		RETURNING id, status, id_document_url`,
-		hostID, idDocumentURL, details,
+		hostID, idDocumentURL, details, last4, bankIFSC, panEnc,
 	).Scan(&a.ID, &a.Status, &a.IDDocumentURL)
 	if err != nil {
 		return nil, err

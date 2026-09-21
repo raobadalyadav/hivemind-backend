@@ -172,7 +172,71 @@ func TestTriggerSOS_EmailsOnceAndVerifiesPlan(t *testing.T) {
 	r3, err := failing.TriggerSOS(ctx, SOS{UserID: u3}, true)
 	var d, e string
 	pool.QueryRow(ctx, `SELECT contact_delivery, delivery_error FROM sos_events WHERE id = $1`, r3.ID).Scan(&d, &e)
-	if err != nil || r3.ContactNotified || d != "failed" || e != "smtp down" {
+	if err != nil || r3.ContactNotified || d != "failed" || e != "email: smtp down" {
 		t.Fatalf("failure path: %+v err=%v delivery=%s/%s", r3, err, d, e)
+	}
+}
+
+type fakeSMS struct {
+	sent []string
+	err  error
+}
+
+func (f *fakeSMS) Send(_ context.Context, to, body string) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.sent = append(f.sent, to+"|"+body)
+	return nil
+}
+
+func TestTriggerSOS_ChannelsAreIndependent_AndTheOutcomeIsHonest(t *testing.T) {
+	pool := testPool(t)
+	defer pool.Close()
+	ctx := context.Background()
+	lat, lng := 12.9716, 77.5946
+	delivery := func(id string) (d, e string) {
+		pool.QueryRow(ctx, `SELECT contact_delivery, delivery_error FROM sos_events WHERE id = $1`, id).Scan(&d, &e)
+		return
+	}
+	run := func(label string, mail *fakeEmail, text *fakeSMS) (*SOSResult, string, string) {
+		t.Helper()
+		u := seedUser(t, pool, label)
+		svc := NewService(NewRepository(pool), mail, "112")
+		if text != nil { // a nil *fakeSMS inside the interface would not be a nil interface
+			svc.WithSMS(text)
+		}
+		if err := svc.SetContact(ctx, u, Contact{Name: "Mum", Email: "mum@example.com", Phone: "+919999999999"}); err != nil {
+			t.Fatal(err)
+		}
+		res, err := svc.TriggerSOS(ctx, SOS{UserID: u, Lat: &lat, Lng: &lng}, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, e := delivery(res.ID)
+		return res, d, e
+	}
+
+	// e-mail fails, SMS gets through: the contact IS notified, and the e-mail failure is on record
+	sms := &fakeSMS{}
+	res, d, e := run("sosa", &fakeEmail{err: errors.New("resend down")}, sms)
+	if !res.ContactNotified || d != "sent" || !strings.Contains(e, "resend down") || len(sms.sent) != 1 {
+		t.Fatalf("one channel is enough: %+v %s %q", res, d, e)
+	}
+	if body := sms.sent[0]; !strings.Contains(body, "+919999999999|") || !strings.Contains(body, "maps.google.com/?q=12.97160,77.59460") || !strings.Contains(body, "does not alert emergency services") {
+		t.Fatalf("the text carries the location and the honest disclaimer: %s", body)
+	}
+
+	// both fail: not notified, both reasons recorded
+	res, d, e = run("sosb", &fakeEmail{err: errors.New("resend down")}, &fakeSMS{err: errors.New("twilio 400")})
+	if res.ContactNotified || d != "failed" || !strings.Contains(e, "email:") || !strings.Contains(e, "sms:") {
+		t.Fatalf("both failed: %+v %s %q", res, d, e)
+	}
+
+	// no SMS provider: e-mail behaves exactly as before
+	mail := &fakeEmail{}
+	res, d, _ = run("sosc", mail, nil)
+	if !res.ContactNotified || d != "sent" || len(mail.sent) != 1 {
+		t.Fatalf("e-mail only: %+v %s", res, d)
 	}
 }

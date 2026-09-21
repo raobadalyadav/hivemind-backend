@@ -33,9 +33,15 @@ const (
 	sendTimeout = 5 * time.Second
 )
 
+// SMSSender texts a phone number (pkg/sms). May be nil (no provider configured).
+type SMSSender interface {
+	Send(ctx context.Context, to, body string) error
+}
+
 type Service struct {
 	repo            *Repository
 	email           EmailSender
+	sms             SMSSender
 	emergencyNumber string
 	now             func() time.Time
 }
@@ -153,20 +159,58 @@ func (s *Service) TriggerSOS(ctx context.Context, sos SOS, confirmed bool) (*SOS
 	if err != nil { // ErrNoContact (or a read failure): stays 'no_contact'
 		return res, nil
 	}
-	if s.email == nil {
-		_ = s.repo.SetDelivery(ctx, id, "failed", "email provider not configured")
-		return res, nil
-	}
+	// Each channel is tried on its own; the contact counts as notified if either got through, and every
+	// failure is recorded, so what we tell the person is what actually happened.
 	sendCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	name := s.repo.DisplayName(ctx, sos.UserID)
-	if err := s.email.Send(sendCtx, contact.Email, name+" sent an SOS alert", s.sosBody(name, contact, sos, plan)); err != nil {
-		_ = s.repo.SetDelivery(ctx, id, "failed", err.Error())
+	var failures []string
+	sent := false
+	switch {
+	case s.email == nil:
+		failures = append(failures, "email provider not configured")
+	default:
+		if err := s.email.Send(sendCtx, contact.Email, name+" sent an SOS alert", s.sosBody(name, contact, sos, plan)); err != nil {
+			failures = append(failures, "email: "+err.Error())
+		} else {
+			sent = true
+		}
+	}
+	if contact.Phone != "" && s.sms != nil {
+		if err := s.sms.Send(sendCtx, contact.Phone, s.sosText(name, sos, plan)); err != nil {
+			failures = append(failures, "sms: "+err.Error())
+		} else {
+			sent = true
+		}
+	}
+	if sent {
+		_ = s.repo.SetDelivery(ctx, id, "sent", strings.Join(failures, "; "))
+		res.ContactNotified = true
 		return res, nil
 	}
-	_ = s.repo.SetDelivery(ctx, id, "sent", "")
-	res.ContactNotified = true
+	_ = s.repo.SetDelivery(ctx, id, "failed", strings.Join(failures, "; "))
 	return res, nil
+}
+
+// WithSMS adds text messages next to e-mail for the emergency contact.
+func (s *Service) WithSMS(sender SMSSender) *Service {
+	s.sms = sender
+	return s
+}
+
+// sosText is deliberately short and plain: it is read on a phone lock screen, and it must not promise that
+// anyone has called emergency services.
+func (s *Service) sosText(name string, sos SOS, plan *PlanInfo) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "HiveMind: %s pressed SOS and listed you as an emergency contact.", name)
+	if plan != nil {
+		fmt.Fprintf(&b, " Plan: %s.", plan.Title)
+	}
+	if sos.Lat != nil && sos.Lng != nil {
+		fmt.Fprintf(&b, " Location: https://maps.google.com/?q=%.5f,%.5f.", *sos.Lat, *sos.Lng)
+	}
+	b.WriteString(" Please contact them. HiveMind does not alert emergency services.")
+	return b.String()
 }
 
 func (s *Service) sosBody(name string, c *Contact, sos SOS, plan *PlanInfo) string {

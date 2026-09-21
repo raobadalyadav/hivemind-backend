@@ -206,3 +206,9 @@ func (r *Repository) Preferences(ctx context.Context, userID string) (push, emai
 	}
 	return push, email, quietStart, quietEnd, nil
 }
+
+// DeleteDeviceToken forgets a push token the provider says is dead (uninstalled app, rotated token).
+func (r *Repository) DeleteDeviceToken(ctx context.Context, token string) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM devices WHERE push_token = $1`, token)
+	return err
+}

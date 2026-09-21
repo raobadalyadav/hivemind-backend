@@ -62,8 +62,7 @@ func (h *Handler) GetPayment(ctx context.Context, req *socialv1.GetPaymentReques
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	role, _ := grpcmiddleware.RoleFromContext(ctx)
-	p, err := h.svc.GetPayment(ctx, req.GetId(), callerID, grpcmiddleware.IsAdminRole(role))
+	p, err := h.svc.GetPayment(ctx, req.GetId(), callerID, grpcmiddleware.StaffCan(ctx, grpcmiddleware.PermFinanceRead))
 	if err != nil {
 		return nil, status.Error(codes.NotFound, "payment not found")
 	}

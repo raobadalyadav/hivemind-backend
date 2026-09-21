@@ -171,9 +171,17 @@ func (r *Repository) MarkPayoutProcessed(ctx context.Context, payoutID, actorID 
 	}
 	defer tx.Rollback(ctx)
 
-	if _, err := tx.Exec(ctx,
-		`UPDATE payouts SET status = 'processed'::payout_status WHERE id = $1`, payoutID,
-	); err != nil {
+	// only a pending payout can be settled, and settling it books the money leaving in the reconciliation ledger
+	var amount int64
+	if err := tx.QueryRow(ctx,
+		`UPDATE payouts SET status = 'processed'::payout_status, updated_at = now() WHERE id = $1 AND status = 'pending' RETURNING amount_minor`, payoutID,
+	).Scan(&amount); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound // unknown, or not pending any more
+		}
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO reconciliation_entries (entry_type, reference_id, amount_minor) VALUES ('payout', $1, $2)`, payoutID, amount); err != nil {
 		return err
 	}
 

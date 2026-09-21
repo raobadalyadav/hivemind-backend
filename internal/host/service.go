@@ -3,6 +3,9 @@ package host
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"regexp"
+	"strings"
 )
 
 var (
@@ -30,17 +33,42 @@ type EntitlementChecker interface {
 type Service struct {
 	repo         *Repository
 	entitlements EntitlementChecker
+	gateway      PayoutGateway
+	logger       *slog.Logger
 }
 
 func NewService(repo *Repository, entitlements EntitlementChecker) *Service {
 	return &Service{repo: repo, entitlements: entitlements}
 }
 
-func (s *Service) ApplyForHost(ctx context.Context, hostID, idDocumentURL, bankAccountNumber, bankIFSC string) (*PayoutAccount, error) {
+var (
+	bankAccountRe = regexp.MustCompile(`^[0-9]{9,18}$`)
+	ifscRe        = regexp.MustCompile(`^[A-Z]{4}0[A-Z0-9]{6}$`)
+	panRe         = regexp.MustCompile(`^[A-Z]{5}[0-9]{4}[A-Z]$`)
+)
+
+// ErrBadBankDetails names which field is wrong, so the app can say so.
+type ErrBadBankDetails struct{ Field string }
+
+func (e ErrBadBankDetails) Error() string { return "host: " + e.Field + " doesn't look right" }
+
+// ApplyForHost validates the payout details (account number, IFSC, optional PAN) before they are sealed and stored.
+func (s *Service) ApplyForHost(ctx context.Context, hostID, idDocumentURL, bankAccountNumber, bankIFSC, pan string) (*PayoutAccount, error) {
 	if hostID == "" || idDocumentURL == "" {
 		return nil, ErrInvalidInput
 	}
-	return s.repo.ApplyForHost(ctx, hostID, idDocumentURL, bankAccountNumber, bankIFSC)
+	acct := strings.ReplaceAll(strings.TrimSpace(bankAccountNumber), " ", "")
+	ifsc := strings.ToUpper(strings.TrimSpace(bankIFSC))
+	pan = strings.ToUpper(strings.TrimSpace(pan))
+	switch {
+	case !bankAccountRe.MatchString(acct):
+		return nil, ErrBadBankDetails{"bank account number"}
+	case !ifscRe.MatchString(ifsc):
+		return nil, ErrBadBankDetails{"IFSC code"}
+	case pan != "" && !panRe.MatchString(pan):
+		return nil, ErrBadBankDetails{"PAN"}
+	}
+	return s.repo.ApplyForHost(ctx, hostID, idDocumentURL, acct, ifsc, pan)
 }
 
 func (s *Service) GetHostStatus(ctx context.Context, hostID string) (*PayoutAccount, error) {

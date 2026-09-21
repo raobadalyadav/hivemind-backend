@@ -17,6 +17,7 @@ func TestListUpcomingPlans_WindowCategoryFreeAndVisibility(t *testing.T) {
 	pool.QueryRow(ctx, `INSERT INTO categories (name, slug) VALUES ($1,$1) RETURNING id`, "UpCat"+time.Now().Format("150405.000000000")).Scan(&cat)
 	host, viewer := typesUser(t, pool, "uphost"), typesUser(t, pool, "upview")
 	pool.Exec(ctx, `UPDATE users SET city_id = $2 WHERE id = $1`, viewer, city)
+	pool.Exec(ctx, `UPDATE users SET role = 'host' WHERE id = $1`, host) // paid plans from unapproved hosts wait for review
 
 	day := func(d int) time.Time { return time.Now().Add(time.Duration(d) * 24 * time.Hour) }
 	mk := func(title string, in time.Time, price int64, category, vis, join string) *Plan {

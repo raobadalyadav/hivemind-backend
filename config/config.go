@@ -46,6 +46,12 @@ type Config struct {
 	MinAppVersion, MaintenanceMessage string
 	// DBMaxConns bounds the Postgres pool (DB_MAX_CONNS).
 	DBMaxConns int
+	// WorkerHealthPort serves the worker's /healthz (0 = off).
+	WorkerHealthPort int
+	// MetricsToken protects GET /metrics (Prometheus); unset = the endpoint isn't served at all.
+	MetricsToken string
+	// SMS for SOS contacts (Twilio); unset = e-mail only.
+	TwilioAccountSID, TwilioAuthToken, SMSFrom string
 	// TrustProxyHeaders: read the client IP from X-Forwarded-For (only behind a proxy that sets it).
 	TrustProxyHeaders bool
 	// PassSecretSet: PASS_SECRET was provided explicitly (not derived from JWT_SECRET).
@@ -81,13 +87,18 @@ type Config struct {
 	CashfreeClientID     string
 	CashfreeClientSecret string
 	CashfreeSandbox      bool
-	WebhookPort          string
-	PassSecret           string
-	MediaPublicBaseURL   string // where phones reach GET /media/... (this API's HTTP port)
-	PublicWebBaseURL     string // https origin used in shareable links (posts, plans); the app opens them via app links
-	MediaMaxImageMB      int
-	MediaMaxVideoMB      int
-	EmergencyNumber      string // shown in the Safety Center and SOS response
+	// Cashfree Payouts (host bank transfers) uses its own credentials; unset = payouts stay manual (admin panel).
+	CashfreePayoutClientID, CashfreePayoutSecret string
+	WebhookPort                                  string
+	PassSecret                                   string
+	// StaffTOTPKey seals staff authenticator secrets; PayoutEncKey seals hosts' bank details and PAN (both at rest).
+	StaffTOTPKey, PayoutEncKey       string
+	StaffTOTPKeySet, PayoutEncKeySet bool
+	MediaPublicBaseURL               string // where phones reach GET /media/... (this API's HTTP port)
+	PublicWebBaseURL                 string // https origin used in shareable links (posts, plans); the app opens them via app links
+	MediaMaxImageMB                  int
+	MediaMaxVideoMB                  int
+	EmergencyNumber                  string // shown in the Safety Center and SOS response
 }
 
 func Load() Config {
@@ -109,8 +120,15 @@ func Load() Config {
 		MinAppVersion:          getEnv("MIN_APP_VERSION", ""),
 		MaintenanceMessage:     getEnv("MAINTENANCE_MESSAGE", ""),
 		DBMaxConns:             getEnvInt("DB_MAX_CONNS", 20),
+		WorkerHealthPort:       getEnvIntAllowZero("WORKER_HEALTH_PORT", 8081),
+		MetricsToken:           getEnv("METRICS_TOKEN", ""),
+		TwilioAccountSID:       getEnv("TWILIO_ACCOUNT_SID", ""),
+		TwilioAuthToken:        getEnv("TWILIO_AUTH_TOKEN", ""),
+		SMSFrom:                getEnv("SMS_FROM", ""),
 		TrustProxyHeaders:      getEnvBool("TRUST_PROXY_HEADERS", false),
 		PassSecretSet:          os.Getenv("PASS_SECRET") != "",
+		StaffTOTPKeySet:        os.Getenv("STAFF_TOTP_KEY") != "",
+		PayoutEncKeySet:        os.Getenv("PAYOUT_ENC_KEY") != "",
 		GRPCPort:               getEnv("GRPC_PORT", "50051"),
 		DatabaseURL:            getEnv("DATABASE_URL", "postgres://hivemind:hivemind@localhost:5432/hivemind?sslmode=disable"),
 		RedisAddr:              getEnv("REDIS_ADDR", "localhost:6379"),
@@ -129,10 +147,12 @@ func Load() Config {
 		EmailFromAddress:        getEnv("EMAIL_FROM_ADDRESS", "noreply@hivemind.app"),
 		FirebaseCredentialsPath: getEnv("FIREBASE_CREDENTIALS_PATH", ""),
 
-		CashfreeClientID:     getEnv("CASHFREE_CLIENT_ID", ""),
-		CashfreeClientSecret: getEnv("CASHFREE_CLIENT_SECRET", ""),
-		CashfreeSandbox:      getEnvBool("CASHFREE_SANDBOX", true),
-		WebhookPort:          getEnv("WEBHOOK_PORT", "8080"),
+		CashfreeClientID:       getEnv("CASHFREE_CLIENT_ID", ""),
+		CashfreeClientSecret:   getEnv("CASHFREE_CLIENT_SECRET", ""),
+		CashfreeSandbox:        getEnvBool("CASHFREE_SANDBOX", true),
+		CashfreePayoutClientID: getEnv("CASHFREE_PAYOUT_CLIENT_ID", ""),
+		CashfreePayoutSecret:   getEnv("CASHFREE_PAYOUT_SECRET", ""),
+		WebhookPort:            getEnv("WEBHOOK_PORT", "8080"),
 		// Domain-separated from JWT_SECRET so a leaked pass can never be
 		// confused with (or used to forge) a session token.
 		MediaPublicBaseURL: getEnv("MEDIA_PUBLIC_BASE_URL", "http://localhost:"+getEnv("WEBHOOK_PORT", "8080")),
@@ -141,6 +161,8 @@ func Load() Config {
 		MediaMaxVideoMB:    getEnvInt("MEDIA_MAX_VIDEO_MB", 60),
 		EmergencyNumber:    getEnv("EMERGENCY_NUMBER", "112"),
 		PassSecret:         getEnv("PASS_SECRET", getEnv("JWT_SECRET", devJWTSecret)+":pass"),
+		StaffTOTPKey:       getEnv("STAFF_TOTP_KEY", getEnv("JWT_SECRET", devJWTSecret)+":totp"),
+		PayoutEncKey:       getEnv("PAYOUT_ENC_KEY", getEnv("JWT_SECRET", devJWTSecret)+":payout"),
 	}
 }
 
@@ -211,6 +233,12 @@ func (c Config) Validate() error {
 		}
 		if !c.PassSecretSet || c.PassSecret == c.JWTSecret+":pass" || len(c.PassSecret) < 32 {
 			problems = append(problems, "PASS_SECRET must be set explicitly (32+ characters, different from JWT_SECRET)")
+		}
+		if !c.StaffTOTPKeySet || len(c.StaffTOTPKey) < 32 {
+			problems = append(problems, "STAFF_TOTP_KEY must be set explicitly (32+ characters)")
+		}
+		if !c.PayoutEncKeySet || len(c.PayoutEncKey) < 32 || c.PayoutEncKey == c.StaffTOTPKey {
+			problems = append(problems, "PAYOUT_ENC_KEY must be set explicitly (32+ characters, different from STAFF_TOTP_KEY)")
 		}
 		if strings.Contains(c.DatabaseURL, "hivemind:hivemind@") || strings.Contains(c.DatabaseURL, "sslmode=disable") {
 			problems = append(problems, "DATABASE_URL still uses the development credentials or sslmode=disable")

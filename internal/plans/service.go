@@ -183,6 +183,9 @@ func (s *Service) GetPlanAsUser(ctx context.Context, id, callerID, callerRole st
 	if err != nil {
 		return nil, err
 	}
+	if p.ReviewStatus != "approved" && p.HostID != callerID && !isAdminRole(callerRole) {
+		return nil, ErrPlanNotFound // still in review (or refused): only its host sees it
+	}
 	if !(p.Visibility == "public" || p.HostID == callerID || isAdminRole(callerRole)) {
 		ok, err := s.repo.CanView(ctx, p, callerID)
 		if err != nil {

@@ -13,9 +13,19 @@ import (
 	"github.com/hivemind/backend/pkg/security"
 )
 
+// callAs calls method with a token for role; staff roles get the two-factor token unless noMFA.
 func callAs(t *testing.T, issuer *security.TokenIssuer, role, method string) error {
 	t.Helper()
-	tok, _, err := issuer.Issue("u1", role)
+	return callWith(t, issuer, role, method, IsStaffRole(role))
+}
+
+func callWith(t *testing.T, issuer *security.TokenIssuer, role, method string, mfa bool) error {
+	t.Helper()
+	issue := issuer.Issue
+	if mfa {
+		issue = issuer.IssueStaff
+	}
+	tok, _, err := issue("u1", role)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +52,7 @@ func TestMoneyAndStaffRPCsNeedAnAdminRole(t *testing.T) {
 	if err := callAs(t, issuer, "user", "/social.v1.PlanService/GetPlan"); err != nil {
 		t.Errorf("ordinary RPCs stay open to signed-in users: %v", err)
 	}
-	if _, _, err := issuer.Issue("u", "user"); err != nil || !IsAdminRole("super_admin") || IsAdminRole("user") {
+	if !IsAdminRole("super_admin") || IsAdminRole("user") || IsAdminRole("support") {
 		t.Error("IsAdminRole")
 	}
 }

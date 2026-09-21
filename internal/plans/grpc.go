@@ -182,6 +182,8 @@ func mapBookingCreationError(err error) error {
 func toProto(p *Plan) *socialv1.Plan {
 	out := &socialv1.Plan{
 		Id:             p.ID,
+		ReviewStatus:   p.ReviewStatus,
+		ReviewNote:     p.ReviewNote,
 		Title:          p.Title,
 		Description:    p.Description,
 		CategoryId:     p.CategoryID,

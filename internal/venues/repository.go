@@ -80,7 +80,7 @@ func (r *Repository) ListByOwner(ctx context.Context, ownerHostID string, limit 
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, COALESCE(owner_host_id::text,''), city_id::text, name, address, capacity,
 			ST_Y(location::geometry), ST_X(location::geometry)
-		FROM venues WHERE owner_host_id = $1 ORDER BY name LIMIT $2`, ownerHostID, limit,
+		FROM venues WHERE owner_host_id = $1 AND active ORDER BY name LIMIT $2`, ownerHostID, limit,
 	)
 	if err != nil {
 		return nil, err
@@ -178,7 +178,7 @@ func (r *Repository) Search(ctx context.Context, callerID, cityID, query string,
 		SELECT id, COALESCE(owner_host_id::text,''), city_id::text, name, address, capacity,
 			ST_Y(location::geometry), ST_X(location::geometry)
 		FROM venues
-		WHERE city_id = COALESCE(NULLIF($2,'')::uuid, (SELECT city_id FROM users WHERE id = $1))
+		WHERE active AND city_id = COALESCE(NULLIF($2,'')::uuid, (SELECT city_id FROM users WHERE id = $1))
 		  AND ($3 = '' OR name ILIKE '%' || replace(replace(replace($3, '\', '\\'), '%', '\%'), '_', '\_') || '%' OR address ILIKE '%' || replace(replace(replace($3, '\', '\\'), '%', '\%'), '_', '\_') || '%')
 		ORDER BY name LIMIT $4`, callerID, cityID, query, limit)
 	if err != nil {

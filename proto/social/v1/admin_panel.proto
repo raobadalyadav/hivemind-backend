@@ -1,0 +1,461 @@
+syntax = "proto3";
+
+package social.v1;
+
+import "google/protobuf/timestamp.proto";
+import "social/v1/common.proto";
+
+option go_package = "github.com/hivemind/backend/gen/social/v1;socialv1";
+
+// Rich, paged list and detail messages behind the admin web panel (AdminService). Pages use an opaque
+// page_token; money is integer paise.
+
+// ---- Users & staff ----------------------------------------------------------------------------------------
+
+message AdminUser {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  string role = 4;
+  string status = 5; // active | suspended | banned | deleted
+  string city_id = 6;
+  string city_name = 7;
+  bool age_verified = 8;
+  string verification_status = 9;
+  google.protobuf.Timestamp created_at = 10;
+  int32 bookings_count = 11;
+  int32 reports_against = 12;
+}
+
+message ListUsersAdminRequest {
+  string query = 1;  // e-mail or name
+  string role = 2;   // optional filter
+  string status = 3; // optional filter
+  PageRequest page = 4;
+}
+message ListUsersAdminResponse {
+  repeated AdminUser users = 1;
+  PageResponse page = 2;
+}
+
+message GetUserAdminRequest { string user_id = 1; }
+message AdminUserDetail {
+  AdminUser user = 1;
+  string date_of_birth = 2;
+  repeated AdminBooking recent_bookings = 3;
+  repeated AdminCase cases_against = 4;
+  repeated AdminSanction sanctions = 5;
+  int64 total_paid_minor = 6;
+  int64 total_refunded_minor = 7;
+  repeated string consents = 8;
+}
+
+message SetUserStatusRequest {
+  string user_id = 1;
+  string status = 2; // active | suspended | banned
+  string reason = 3;
+}
+message SetUserStatusResponse {}
+
+message SetUserRoleRequest {
+  string user_id = 1;
+  string role = 2; // user | host | moderator | support | finance | city_ops | admin | super_admin
+  string reason = 3;
+}
+message SetUserRoleResponse {}
+
+message StaffMember {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  string role = 4;
+  bool totp_enrolled = 5;
+  string status = 6;
+}
+message ListStaffRequest {}
+message ListStaffResponse { repeated StaffMember staff = 1; }
+
+message ResetStaffTotpRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+message ResetStaffTotpResponse {}
+
+message ExportUserDataRequest {
+  string user_id = 1;
+  string reason = 2; // e.g. the data-access request reference
+}
+message ExportUserDataResponse {
+  string json = 1;
+  string filename = 2;
+}
+
+// ---- Plans & bookings -------------------------------------------------------------------------------------
+
+message AdminPlan {
+  string id = 1;
+  string title = 2;
+  string host_id = 3;
+  string host_name = 4;
+  string city_id = 5;
+  string status = 6;
+  string review_status = 7; // approved | pending | rejected
+  string review_note = 8;
+  int64 price_minor = 9;
+  string currency = 10;
+  int32 capacity = 11;
+  int32 booked = 12;
+  google.protobuf.Timestamp starts_at = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+message ListPlansAdminRequest {
+  string query = 1;
+  string status = 2;
+  string review_status = 3;
+  PageRequest page = 4;
+}
+message ListPlansAdminResponse {
+  repeated AdminPlan plans = 1;
+  PageResponse page = 2;
+}
+message ReviewPlanRequest {
+  string plan_id = 1;
+  bool approve = 2;
+  string note = 3; // required when rejecting; shown to the host
+}
+message ReviewPlanResponse {}
+message CancelPlanAdminRequest {
+  string plan_id = 1;
+  string reason = 2;
+}
+message CancelPlanAdminResponse {}
+
+message AdminBooking {
+  string id = 1;
+  string plan_id = 2;
+  string plan_title = 3;
+  string user_id = 4;
+  string user_name = 5;
+  string status = 6;
+  int64 price_minor = 7;
+  string currency = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+message ListBookingsAdminRequest {
+  string query = 1; // plan title or guest e-mail
+  string status = 2;
+  string plan_id = 3;
+  string user_id = 4;
+  PageRequest page = 5;
+}
+message ListBookingsAdminResponse {
+  repeated AdminBooking bookings = 1;
+  PageResponse page = 2;
+}
+
+// ---- Finance ----------------------------------------------------------------------------------------------
+
+message AdminPayment {
+  string id = 1;
+  string order_id = 2;
+  string booking_id = 3;
+  string user_id = 4;
+  string user_email = 5;
+  int64 amount_minor = 6;
+  int64 refunded_minor = 7;
+  string status = 8;
+  string gateway_payment_id = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+message ListPaymentsAdminRequest {
+  string query = 1; // payer e-mail, order id or gateway payment id
+  string status = 2;
+  PageRequest page = 3;
+}
+message ListPaymentsAdminResponse {
+  repeated AdminPayment payments = 1;
+  PageResponse page = 2;
+}
+
+message AdminRefund {
+  string id = 1;
+  string payment_id = 2;
+  int64 amount_minor = 3;
+  string reason = 4;
+  string status = 5;
+  string gateway_refund_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+message ListRefundsAdminRequest {
+  string status = 1;
+  PageRequest page = 2;
+}
+message ListRefundsAdminResponse {
+  repeated AdminRefund refunds = 1;
+  PageResponse page = 2;
+}
+
+message AdminPayout {
+  string id = 1;
+  string host_id = 2;
+  string host_name = 3;
+  string host_email = 4;
+  int64 amount_minor = 5;
+  string status = 6; // pending | processed | failed
+  string bank_last4 = 7;
+  string ifsc = 8;
+  string failure_reason = 9;
+  string gateway_transfer_id = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+message ListPayoutsAdminRequest {
+  string status = 1;
+  PageRequest page = 2;
+}
+message ListPayoutsAdminResponse {
+  repeated AdminPayout payouts = 1;
+  PageResponse page = 2;
+}
+message MarkPayoutFailedRequest {
+  string payout_id = 1;
+  string reason = 2;
+}
+message MarkPayoutFailedResponse {}
+
+message AdminDispute {
+  string id = 1;
+  string gateway_dispute_id = 2;
+  string payment_id = 3;
+  string status = 4;
+  int64 amount_minor = 5;
+  string reason = 6;
+  google.protobuf.Timestamp due_by = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+message ListDisputesAdminRequest {
+  string status = 1;
+  PageRequest page = 2;
+}
+message ListDisputesAdminResponse {
+  repeated AdminDispute disputes = 1;
+  PageResponse page = 2;
+}
+
+message ReconciliationDay {
+  string date = 1; // YYYY-MM-DD
+  int64 captured_minor = 2;
+  int64 refunded_minor = 3;
+  int64 paid_out_minor = 4;
+  int64 ledger_minor = 5; // what reconciliation_entries say for the day (payments − refunds − payouts)
+  int64 drift_minor = 6;  // ledger − (captured − refunded − paid out); anything but 0 needs a look
+}
+message ReconciliationSummaryRequest { int32 days = 1; } // default 14, max 90
+message ReconciliationSummaryResponse {
+  repeated ReconciliationDay days = 1;
+  int64 drift_minor = 2; // total over the window
+}
+
+// ---- Hosts ------------------------------------------------------------------------------------------------
+
+message AdminHostApplication {
+  string user_id = 1;
+  string display_name = 2;
+  string email = 3;
+  string status = 4; // pending | active | suspended | rejected
+  string bank_last4 = 5;
+  string ifsc = 6;
+  string id_document_url = 7;
+  string reject_reason = 8;
+}
+message ListHostApplicationsRequest {
+  string status = 1;
+  PageRequest page = 2;
+}
+message ListHostApplicationsResponse {
+  repeated AdminHostApplication applications = 1;
+  PageResponse page = 2;
+}
+message RejectHostRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+message RejectHostResponse {}
+
+// ---- Moderation -------------------------------------------------------------------------------------------
+
+message AdminCase {
+  string id = 1;
+  string status = 2;   // open | under_review | resolved | appealed
+  string severity = 3; // safe | review | severe
+  bool auto_flagged = 4;
+  string resolution = 5;
+  string subject_type = 6;
+  string subject_id = 7;
+  string subject_preview = 8;
+  string reason = 9;
+  string reporter_id = 10;
+  string reporter_name = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+message ListCasesAdminRequest {
+  string status = 1;
+  string severity = 2;
+  PageRequest page = 3;
+}
+message ListCasesAdminResponse {
+  repeated AdminCase cases = 1;
+  PageResponse page = 2;
+}
+
+message AdminSanction {
+  string id = 1;
+  string user_id = 2;
+  string user_name = 3;
+  string case_id = 4;
+  string type = 5; // warning | suspension | ban
+  string reason = 6;
+  string issued_by = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  google.protobuf.Timestamp revoked_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+message IssueSanctionRequest {
+  string user_id = 1;
+  string case_id = 2; // optional: the report that led to it
+  string type = 3;    // warning | suspension | ban
+  string reason = 4;
+  int32 duration_days = 5; // suspension only; 0 = until revoked
+}
+message IssueSanctionResponse { AdminSanction sanction = 1; }
+message RevokeSanctionRequest {
+  string sanction_id = 1;
+  string reason = 2;
+}
+message RevokeSanctionResponse {}
+
+message AdminAppeal {
+  string id = 1;
+  string case_id = 2;
+  string user_id = 3;
+  string user_name = 4;
+  string statement = 5;
+  string status = 6; // pending | upheld | overturned
+  string decision_note = 7;
+  string case_resolution = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp decided_at = 10;
+}
+message ListAppealsRequest {
+  string status = 1;
+  PageRequest page = 2;
+}
+message ListAppealsResponse {
+  repeated AdminAppeal appeals = 1;
+  PageResponse page = 2;
+}
+message DecideAppealRequest {
+  string appeal_id = 1;
+  bool overturn = 2; // true: the sanction is lifted; false: the decision stands
+  string note = 3;
+}
+message DecideAppealResponse {}
+
+// ---- Cities, events, venues -------------------------------------------------------------------------------
+
+message AdminCity {
+  string id = 1;
+  string name = 2;
+  string state = 3;
+  string country = 4;
+  string status = 5;
+  bool active = 6;
+}
+message AdminListCitiesRequest {}
+message AdminListCitiesResponse { repeated AdminCity cities = 1; }
+
+message AdminExternalEvent {
+  string id = 1;
+  string city_id = 2;
+  string title = 3;
+  string source = 4;
+  string source_url = 5;
+  string venue_name = 6;
+  bool active = 7;
+  google.protobuf.Timestamp starts_at = 8;
+  google.protobuf.Timestamp ends_at = 9;
+}
+message AdminListExternalEventsRequest {
+  string city_id = 1;
+  bool include_inactive = 2;
+  PageRequest page = 3;
+}
+message AdminListExternalEventsResponse {
+  repeated AdminExternalEvent events = 1;
+  PageResponse page = 2;
+}
+
+message AdminVenue {
+  string id = 1;
+  string name = 2;
+  string city_id = 3;
+  string city_name = 4;
+  string address = 5;
+  int32 capacity = 6;
+  string owner_host_id = 7;
+}
+message AdminListVenuesRequest {
+  string query = 1;
+  string city_id = 2;
+  PageRequest page = 3;
+}
+message AdminListVenuesResponse {
+  repeated AdminVenue venues = 1;
+  PageResponse page = 2;
+}
+message DeactivateVenueRequest {
+  string venue_id = 1;
+  string reason = 2;
+}
+message DeactivateVenueResponse {}
+
+// ---- Audit log & dashboard --------------------------------------------------------------------------------
+
+message AdminAuditLog {
+  string id = 1;
+  string actor_id = 2;
+  string actor_email = 3;
+  string action = 4;
+  string subject_type = 5;
+  string subject_id = 6;
+  string details_json = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+message ListAuditLogsRequest {
+  string actor_id = 1;
+  string action = 2;
+  string subject_id = 3;
+  google.protobuf.Timestamp from = 4;
+  google.protobuf.Timestamp to = 5;
+  PageRequest page = 6;
+}
+message ListAuditLogsResponse {
+  repeated AdminAuditLog logs = 1;
+  PageResponse page = 2;
+}
+
+message DashboardDay {
+  string date = 1;
+  int64 new_users = 2;
+  int64 bookings = 3;
+  int64 gmv_minor = 4;
+}
+message DashboardQueues {
+  int64 pending_hosts = 1;
+  int64 pending_plans = 2;
+  int64 pending_verifications = 3;
+  int64 open_cases = 4;
+  int64 pending_appeals = 5;
+  int64 pending_payouts = 6;
+  int64 open_disputes = 7;
+  int64 unacknowledged_sos = 8;
+}

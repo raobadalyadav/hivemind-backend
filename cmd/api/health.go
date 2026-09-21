@@ -2,11 +2,17 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/hivemind/backend/config"
+	"github.com/hivemind/backend/pkg/grpcmiddleware"
 )
 
 // registerHealth adds the two probes an orchestrator needs:
@@ -33,5 +39,22 @@ func registerHealth(mux *http.ServeMux, pool *pgxpool.Pool, rdb *redis.Client) {
 		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ready"))
+	})
+}
+
+// registerMetrics serves Prometheus metrics at /metrics, but only when METRICS_TOKEN is set (then the scraper
+// must send it as a bearer token): metrics reveal traffic patterns, so they are never open by default.
+func registerMetrics(mux *http.ServeMux, cfg config.Config) {
+	if cfg.MetricsToken == "" {
+		return
+	}
+	h := promhttp.HandlerFor(grpcmiddleware.Registry, promhttp.HandlerOpts{})
+	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(got), []byte(cfg.MetricsToken)) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		h.ServeHTTP(w, r)
 	})
 }

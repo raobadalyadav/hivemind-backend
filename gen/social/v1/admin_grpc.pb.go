@@ -38,6 +38,35 @@ const (
 	AdminService_ReviewVerification_FullMethodName       = "/social.v1.AdminService/ReviewVerification"
 	AdminService_CreateCity_FullMethodName               = "/social.v1.AdminService/CreateCity"
 	AdminService_UpdateCityStatus_FullMethodName         = "/social.v1.AdminService/UpdateCityStatus"
+	AdminService_ListUsersAdmin_FullMethodName           = "/social.v1.AdminService/ListUsersAdmin"
+	AdminService_GetUserAdmin_FullMethodName             = "/social.v1.AdminService/GetUserAdmin"
+	AdminService_SetUserStatus_FullMethodName            = "/social.v1.AdminService/SetUserStatus"
+	AdminService_SetUserRole_FullMethodName              = "/social.v1.AdminService/SetUserRole"
+	AdminService_ListStaff_FullMethodName                = "/social.v1.AdminService/ListStaff"
+	AdminService_ResetStaffTotp_FullMethodName           = "/social.v1.AdminService/ResetStaffTotp"
+	AdminService_ExportUserData_FullMethodName           = "/social.v1.AdminService/ExportUserData"
+	AdminService_ListPlansAdmin_FullMethodName           = "/social.v1.AdminService/ListPlansAdmin"
+	AdminService_ReviewPlan_FullMethodName               = "/social.v1.AdminService/ReviewPlan"
+	AdminService_CancelPlanAdmin_FullMethodName          = "/social.v1.AdminService/CancelPlanAdmin"
+	AdminService_ListBookingsAdmin_FullMethodName        = "/social.v1.AdminService/ListBookingsAdmin"
+	AdminService_ListPaymentsAdmin_FullMethodName        = "/social.v1.AdminService/ListPaymentsAdmin"
+	AdminService_ListRefundsAdmin_FullMethodName         = "/social.v1.AdminService/ListRefundsAdmin"
+	AdminService_ListPayoutsAdmin_FullMethodName         = "/social.v1.AdminService/ListPayoutsAdmin"
+	AdminService_MarkPayoutFailed_FullMethodName         = "/social.v1.AdminService/MarkPayoutFailed"
+	AdminService_ListDisputesAdmin_FullMethodName        = "/social.v1.AdminService/ListDisputesAdmin"
+	AdminService_ReconciliationSummary_FullMethodName    = "/social.v1.AdminService/ReconciliationSummary"
+	AdminService_ListHostApplications_FullMethodName     = "/social.v1.AdminService/ListHostApplications"
+	AdminService_RejectHost_FullMethodName               = "/social.v1.AdminService/RejectHost"
+	AdminService_ListCasesAdmin_FullMethodName           = "/social.v1.AdminService/ListCasesAdmin"
+	AdminService_ListAppeals_FullMethodName              = "/social.v1.AdminService/ListAppeals"
+	AdminService_DecideAppeal_FullMethodName             = "/social.v1.AdminService/DecideAppeal"
+	AdminService_IssueSanction_FullMethodName            = "/social.v1.AdminService/IssueSanction"
+	AdminService_RevokeSanction_FullMethodName           = "/social.v1.AdminService/RevokeSanction"
+	AdminService_AdminListCities_FullMethodName          = "/social.v1.AdminService/AdminListCities"
+	AdminService_AdminListExternalEvents_FullMethodName  = "/social.v1.AdminService/AdminListExternalEvents"
+	AdminService_AdminListVenues_FullMethodName          = "/social.v1.AdminService/AdminListVenues"
+	AdminService_DeactivateVenue_FullMethodName          = "/social.v1.AdminService/DeactivateVenue"
+	AdminService_ListAuditLogs_FullMethodName            = "/social.v1.AdminService/ListAuditLogs"
 )
 
 // AdminServiceClient is the client API for AdminService service.
@@ -72,6 +101,37 @@ type AdminServiceClient interface {
 	ReviewVerification(ctx context.Context, in *ReviewVerificationRequest, opts ...grpc.CallOption) (*ReviewVerificationResponse, error)
 	CreateCity(ctx context.Context, in *CreateCityRequest, opts ...grpc.CallOption) (*City, error)
 	UpdateCityStatus(ctx context.Context, in *UpdateCityStatusRequest, opts ...grpc.CallOption) (*UpdateCityStatusResponse, error)
+	// Admin web panel (rich, paged, audited). Each is gated by one permission in pkg/grpcmiddleware/staff.go;
+	// ListUsers / ListReports above only return ids and are kept for older callers.
+	ListUsersAdmin(ctx context.Context, in *ListUsersAdminRequest, opts ...grpc.CallOption) (*ListUsersAdminResponse, error)
+	GetUserAdmin(ctx context.Context, in *GetUserAdminRequest, opts ...grpc.CallOption) (*AdminUserDetail, error)
+	SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*SetUserStatusResponse, error)
+	SetUserRole(ctx context.Context, in *SetUserRoleRequest, opts ...grpc.CallOption) (*SetUserRoleResponse, error)
+	ListStaff(ctx context.Context, in *ListStaffRequest, opts ...grpc.CallOption) (*ListStaffResponse, error)
+	ResetStaffTotp(ctx context.Context, in *ResetStaffTotpRequest, opts ...grpc.CallOption) (*ResetStaffTotpResponse, error)
+	ExportUserData(ctx context.Context, in *ExportUserDataRequest, opts ...grpc.CallOption) (*ExportUserDataResponse, error)
+	ListPlansAdmin(ctx context.Context, in *ListPlansAdminRequest, opts ...grpc.CallOption) (*ListPlansAdminResponse, error)
+	ReviewPlan(ctx context.Context, in *ReviewPlanRequest, opts ...grpc.CallOption) (*ReviewPlanResponse, error)
+	CancelPlanAdmin(ctx context.Context, in *CancelPlanAdminRequest, opts ...grpc.CallOption) (*CancelPlanAdminResponse, error)
+	ListBookingsAdmin(ctx context.Context, in *ListBookingsAdminRequest, opts ...grpc.CallOption) (*ListBookingsAdminResponse, error)
+	ListPaymentsAdmin(ctx context.Context, in *ListPaymentsAdminRequest, opts ...grpc.CallOption) (*ListPaymentsAdminResponse, error)
+	ListRefundsAdmin(ctx context.Context, in *ListRefundsAdminRequest, opts ...grpc.CallOption) (*ListRefundsAdminResponse, error)
+	ListPayoutsAdmin(ctx context.Context, in *ListPayoutsAdminRequest, opts ...grpc.CallOption) (*ListPayoutsAdminResponse, error)
+	MarkPayoutFailed(ctx context.Context, in *MarkPayoutFailedRequest, opts ...grpc.CallOption) (*MarkPayoutFailedResponse, error)
+	ListDisputesAdmin(ctx context.Context, in *ListDisputesAdminRequest, opts ...grpc.CallOption) (*ListDisputesAdminResponse, error)
+	ReconciliationSummary(ctx context.Context, in *ReconciliationSummaryRequest, opts ...grpc.CallOption) (*ReconciliationSummaryResponse, error)
+	ListHostApplications(ctx context.Context, in *ListHostApplicationsRequest, opts ...grpc.CallOption) (*ListHostApplicationsResponse, error)
+	RejectHost(ctx context.Context, in *RejectHostRequest, opts ...grpc.CallOption) (*RejectHostResponse, error)
+	ListCasesAdmin(ctx context.Context, in *ListCasesAdminRequest, opts ...grpc.CallOption) (*ListCasesAdminResponse, error)
+	ListAppeals(ctx context.Context, in *ListAppealsRequest, opts ...grpc.CallOption) (*ListAppealsResponse, error)
+	DecideAppeal(ctx context.Context, in *DecideAppealRequest, opts ...grpc.CallOption) (*DecideAppealResponse, error)
+	IssueSanction(ctx context.Context, in *IssueSanctionRequest, opts ...grpc.CallOption) (*IssueSanctionResponse, error)
+	RevokeSanction(ctx context.Context, in *RevokeSanctionRequest, opts ...grpc.CallOption) (*RevokeSanctionResponse, error)
+	AdminListCities(ctx context.Context, in *AdminListCitiesRequest, opts ...grpc.CallOption) (*AdminListCitiesResponse, error)
+	AdminListExternalEvents(ctx context.Context, in *AdminListExternalEventsRequest, opts ...grpc.CallOption) (*AdminListExternalEventsResponse, error)
+	AdminListVenues(ctx context.Context, in *AdminListVenuesRequest, opts ...grpc.CallOption) (*AdminListVenuesResponse, error)
+	DeactivateVenue(ctx context.Context, in *DeactivateVenueRequest, opts ...grpc.CallOption) (*DeactivateVenueResponse, error)
+	ListAuditLogs(ctx context.Context, in *ListAuditLogsRequest, opts ...grpc.CallOption) (*ListAuditLogsResponse, error)
 }
 
 type adminServiceClient struct {
@@ -272,6 +332,296 @@ func (c *adminServiceClient) UpdateCityStatus(ctx context.Context, in *UpdateCit
 	return out, nil
 }
 
+func (c *adminServiceClient) ListUsersAdmin(ctx context.Context, in *ListUsersAdminRequest, opts ...grpc.CallOption) (*ListUsersAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUsersAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListUsersAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) GetUserAdmin(ctx context.Context, in *GetUserAdminRequest, opts ...grpc.CallOption) (*AdminUserDetail, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminUserDetail)
+	err := c.cc.Invoke(ctx, AdminService_GetUserAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*SetUserStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetUserStatusResponse)
+	err := c.cc.Invoke(ctx, AdminService_SetUserStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) SetUserRole(ctx context.Context, in *SetUserRoleRequest, opts ...grpc.CallOption) (*SetUserRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetUserRoleResponse)
+	err := c.cc.Invoke(ctx, AdminService_SetUserRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListStaff(ctx context.Context, in *ListStaffRequest, opts ...grpc.CallOption) (*ListStaffResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStaffResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListStaff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ResetStaffTotp(ctx context.Context, in *ResetStaffTotpRequest, opts ...grpc.CallOption) (*ResetStaffTotpResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResetStaffTotpResponse)
+	err := c.cc.Invoke(ctx, AdminService_ResetStaffTotp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ExportUserData(ctx context.Context, in *ExportUserDataRequest, opts ...grpc.CallOption) (*ExportUserDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportUserDataResponse)
+	err := c.cc.Invoke(ctx, AdminService_ExportUserData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListPlansAdmin(ctx context.Context, in *ListPlansAdminRequest, opts ...grpc.CallOption) (*ListPlansAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPlansAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListPlansAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ReviewPlan(ctx context.Context, in *ReviewPlanRequest, opts ...grpc.CallOption) (*ReviewPlanResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReviewPlanResponse)
+	err := c.cc.Invoke(ctx, AdminService_ReviewPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) CancelPlanAdmin(ctx context.Context, in *CancelPlanAdminRequest, opts ...grpc.CallOption) (*CancelPlanAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelPlanAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_CancelPlanAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListBookingsAdmin(ctx context.Context, in *ListBookingsAdminRequest, opts ...grpc.CallOption) (*ListBookingsAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBookingsAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListBookingsAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListPaymentsAdmin(ctx context.Context, in *ListPaymentsAdminRequest, opts ...grpc.CallOption) (*ListPaymentsAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPaymentsAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListPaymentsAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListRefundsAdmin(ctx context.Context, in *ListRefundsAdminRequest, opts ...grpc.CallOption) (*ListRefundsAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRefundsAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListRefundsAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListPayoutsAdmin(ctx context.Context, in *ListPayoutsAdminRequest, opts ...grpc.CallOption) (*ListPayoutsAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPayoutsAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListPayoutsAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) MarkPayoutFailed(ctx context.Context, in *MarkPayoutFailedRequest, opts ...grpc.CallOption) (*MarkPayoutFailedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MarkPayoutFailedResponse)
+	err := c.cc.Invoke(ctx, AdminService_MarkPayoutFailed_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListDisputesAdmin(ctx context.Context, in *ListDisputesAdminRequest, opts ...grpc.CallOption) (*ListDisputesAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListDisputesAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListDisputesAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ReconciliationSummary(ctx context.Context, in *ReconciliationSummaryRequest, opts ...grpc.CallOption) (*ReconciliationSummaryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReconciliationSummaryResponse)
+	err := c.cc.Invoke(ctx, AdminService_ReconciliationSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListHostApplications(ctx context.Context, in *ListHostApplicationsRequest, opts ...grpc.CallOption) (*ListHostApplicationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListHostApplicationsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListHostApplications_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) RejectHost(ctx context.Context, in *RejectHostRequest, opts ...grpc.CallOption) (*RejectHostResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RejectHostResponse)
+	err := c.cc.Invoke(ctx, AdminService_RejectHost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListCasesAdmin(ctx context.Context, in *ListCasesAdminRequest, opts ...grpc.CallOption) (*ListCasesAdminResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCasesAdminResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListCasesAdmin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListAppeals(ctx context.Context, in *ListAppealsRequest, opts ...grpc.CallOption) (*ListAppealsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAppealsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListAppeals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) DecideAppeal(ctx context.Context, in *DecideAppealRequest, opts ...grpc.CallOption) (*DecideAppealResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DecideAppealResponse)
+	err := c.cc.Invoke(ctx, AdminService_DecideAppeal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) IssueSanction(ctx context.Context, in *IssueSanctionRequest, opts ...grpc.CallOption) (*IssueSanctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IssueSanctionResponse)
+	err := c.cc.Invoke(ctx, AdminService_IssueSanction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) RevokeSanction(ctx context.Context, in *RevokeSanctionRequest, opts ...grpc.CallOption) (*RevokeSanctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeSanctionResponse)
+	err := c.cc.Invoke(ctx, AdminService_RevokeSanction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) AdminListCities(ctx context.Context, in *AdminListCitiesRequest, opts ...grpc.CallOption) (*AdminListCitiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListCitiesResponse)
+	err := c.cc.Invoke(ctx, AdminService_AdminListCities_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) AdminListExternalEvents(ctx context.Context, in *AdminListExternalEventsRequest, opts ...grpc.CallOption) (*AdminListExternalEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListExternalEventsResponse)
+	err := c.cc.Invoke(ctx, AdminService_AdminListExternalEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) AdminListVenues(ctx context.Context, in *AdminListVenuesRequest, opts ...grpc.CallOption) (*AdminListVenuesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListVenuesResponse)
+	err := c.cc.Invoke(ctx, AdminService_AdminListVenues_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) DeactivateVenue(ctx context.Context, in *DeactivateVenueRequest, opts ...grpc.CallOption) (*DeactivateVenueResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeactivateVenueResponse)
+	err := c.cc.Invoke(ctx, AdminService_DeactivateVenue_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListAuditLogs(ctx context.Context, in *ListAuditLogsRequest, opts ...grpc.CallOption) (*ListAuditLogsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAuditLogsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListAuditLogs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AdminServiceServer is the server API for AdminService service.
 // All implementations must embed UnimplementedAdminServiceServer
 // for forward compatibility.
@@ -304,6 +654,37 @@ type AdminServiceServer interface {
 	ReviewVerification(context.Context, *ReviewVerificationRequest) (*ReviewVerificationResponse, error)
 	CreateCity(context.Context, *CreateCityRequest) (*City, error)
 	UpdateCityStatus(context.Context, *UpdateCityStatusRequest) (*UpdateCityStatusResponse, error)
+	// Admin web panel (rich, paged, audited). Each is gated by one permission in pkg/grpcmiddleware/staff.go;
+	// ListUsers / ListReports above only return ids and are kept for older callers.
+	ListUsersAdmin(context.Context, *ListUsersAdminRequest) (*ListUsersAdminResponse, error)
+	GetUserAdmin(context.Context, *GetUserAdminRequest) (*AdminUserDetail, error)
+	SetUserStatus(context.Context, *SetUserStatusRequest) (*SetUserStatusResponse, error)
+	SetUserRole(context.Context, *SetUserRoleRequest) (*SetUserRoleResponse, error)
+	ListStaff(context.Context, *ListStaffRequest) (*ListStaffResponse, error)
+	ResetStaffTotp(context.Context, *ResetStaffTotpRequest) (*ResetStaffTotpResponse, error)
+	ExportUserData(context.Context, *ExportUserDataRequest) (*ExportUserDataResponse, error)
+	ListPlansAdmin(context.Context, *ListPlansAdminRequest) (*ListPlansAdminResponse, error)
+	ReviewPlan(context.Context, *ReviewPlanRequest) (*ReviewPlanResponse, error)
+	CancelPlanAdmin(context.Context, *CancelPlanAdminRequest) (*CancelPlanAdminResponse, error)
+	ListBookingsAdmin(context.Context, *ListBookingsAdminRequest) (*ListBookingsAdminResponse, error)
+	ListPaymentsAdmin(context.Context, *ListPaymentsAdminRequest) (*ListPaymentsAdminResponse, error)
+	ListRefundsAdmin(context.Context, *ListRefundsAdminRequest) (*ListRefundsAdminResponse, error)
+	ListPayoutsAdmin(context.Context, *ListPayoutsAdminRequest) (*ListPayoutsAdminResponse, error)
+	MarkPayoutFailed(context.Context, *MarkPayoutFailedRequest) (*MarkPayoutFailedResponse, error)
+	ListDisputesAdmin(context.Context, *ListDisputesAdminRequest) (*ListDisputesAdminResponse, error)
+	ReconciliationSummary(context.Context, *ReconciliationSummaryRequest) (*ReconciliationSummaryResponse, error)
+	ListHostApplications(context.Context, *ListHostApplicationsRequest) (*ListHostApplicationsResponse, error)
+	RejectHost(context.Context, *RejectHostRequest) (*RejectHostResponse, error)
+	ListCasesAdmin(context.Context, *ListCasesAdminRequest) (*ListCasesAdminResponse, error)
+	ListAppeals(context.Context, *ListAppealsRequest) (*ListAppealsResponse, error)
+	DecideAppeal(context.Context, *DecideAppealRequest) (*DecideAppealResponse, error)
+	IssueSanction(context.Context, *IssueSanctionRequest) (*IssueSanctionResponse, error)
+	RevokeSanction(context.Context, *RevokeSanctionRequest) (*RevokeSanctionResponse, error)
+	AdminListCities(context.Context, *AdminListCitiesRequest) (*AdminListCitiesResponse, error)
+	AdminListExternalEvents(context.Context, *AdminListExternalEventsRequest) (*AdminListExternalEventsResponse, error)
+	AdminListVenues(context.Context, *AdminListVenuesRequest) (*AdminListVenuesResponse, error)
+	DeactivateVenue(context.Context, *DeactivateVenueRequest) (*DeactivateVenueResponse, error)
+	ListAuditLogs(context.Context, *ListAuditLogsRequest) (*ListAuditLogsResponse, error)
 	mustEmbedUnimplementedAdminServiceServer()
 }
 
@@ -370,6 +751,93 @@ func (UnimplementedAdminServiceServer) CreateCity(context.Context, *CreateCityRe
 }
 func (UnimplementedAdminServiceServer) UpdateCityStatus(context.Context, *UpdateCityStatusRequest) (*UpdateCityStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateCityStatus not implemented")
+}
+func (UnimplementedAdminServiceServer) ListUsersAdmin(context.Context, *ListUsersAdminRequest) (*ListUsersAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUsersAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) GetUserAdmin(context.Context, *GetUserAdminRequest) (*AdminUserDetail, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) SetUserStatus(context.Context, *SetUserStatusRequest) (*SetUserStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetUserStatus not implemented")
+}
+func (UnimplementedAdminServiceServer) SetUserRole(context.Context, *SetUserRoleRequest) (*SetUserRoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetUserRole not implemented")
+}
+func (UnimplementedAdminServiceServer) ListStaff(context.Context, *ListStaffRequest) (*ListStaffResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListStaff not implemented")
+}
+func (UnimplementedAdminServiceServer) ResetStaffTotp(context.Context, *ResetStaffTotpRequest) (*ResetStaffTotpResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetStaffTotp not implemented")
+}
+func (UnimplementedAdminServiceServer) ExportUserData(context.Context, *ExportUserDataRequest) (*ExportUserDataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportUserData not implemented")
+}
+func (UnimplementedAdminServiceServer) ListPlansAdmin(context.Context, *ListPlansAdminRequest) (*ListPlansAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPlansAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ReviewPlan(context.Context, *ReviewPlanRequest) (*ReviewPlanResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReviewPlan not implemented")
+}
+func (UnimplementedAdminServiceServer) CancelPlanAdmin(context.Context, *CancelPlanAdminRequest) (*CancelPlanAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelPlanAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ListBookingsAdmin(context.Context, *ListBookingsAdminRequest) (*ListBookingsAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBookingsAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ListPaymentsAdmin(context.Context, *ListPaymentsAdminRequest) (*ListPaymentsAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPaymentsAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ListRefundsAdmin(context.Context, *ListRefundsAdminRequest) (*ListRefundsAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRefundsAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ListPayoutsAdmin(context.Context, *ListPayoutsAdminRequest) (*ListPayoutsAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPayoutsAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) MarkPayoutFailed(context.Context, *MarkPayoutFailedRequest) (*MarkPayoutFailedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkPayoutFailed not implemented")
+}
+func (UnimplementedAdminServiceServer) ListDisputesAdmin(context.Context, *ListDisputesAdminRequest) (*ListDisputesAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDisputesAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ReconciliationSummary(context.Context, *ReconciliationSummaryRequest) (*ReconciliationSummaryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReconciliationSummary not implemented")
+}
+func (UnimplementedAdminServiceServer) ListHostApplications(context.Context, *ListHostApplicationsRequest) (*ListHostApplicationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListHostApplications not implemented")
+}
+func (UnimplementedAdminServiceServer) RejectHost(context.Context, *RejectHostRequest) (*RejectHostResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RejectHost not implemented")
+}
+func (UnimplementedAdminServiceServer) ListCasesAdmin(context.Context, *ListCasesAdminRequest) (*ListCasesAdminResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCasesAdmin not implemented")
+}
+func (UnimplementedAdminServiceServer) ListAppeals(context.Context, *ListAppealsRequest) (*ListAppealsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAppeals not implemented")
+}
+func (UnimplementedAdminServiceServer) DecideAppeal(context.Context, *DecideAppealRequest) (*DecideAppealResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DecideAppeal not implemented")
+}
+func (UnimplementedAdminServiceServer) IssueSanction(context.Context, *IssueSanctionRequest) (*IssueSanctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IssueSanction not implemented")
+}
+func (UnimplementedAdminServiceServer) RevokeSanction(context.Context, *RevokeSanctionRequest) (*RevokeSanctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeSanction not implemented")
+}
+func (UnimplementedAdminServiceServer) AdminListCities(context.Context, *AdminListCitiesRequest) (*AdminListCitiesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AdminListCities not implemented")
+}
+func (UnimplementedAdminServiceServer) AdminListExternalEvents(context.Context, *AdminListExternalEventsRequest) (*AdminListExternalEventsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AdminListExternalEvents not implemented")
+}
+func (UnimplementedAdminServiceServer) AdminListVenues(context.Context, *AdminListVenuesRequest) (*AdminListVenuesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AdminListVenues not implemented")
+}
+func (UnimplementedAdminServiceServer) DeactivateVenue(context.Context, *DeactivateVenueRequest) (*DeactivateVenueResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeactivateVenue not implemented")
+}
+func (UnimplementedAdminServiceServer) ListAuditLogs(context.Context, *ListAuditLogsRequest) (*ListAuditLogsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAuditLogs not implemented")
 }
 func (UnimplementedAdminServiceServer) mustEmbedUnimplementedAdminServiceServer() {}
 func (UnimplementedAdminServiceServer) testEmbeddedByValue()                      {}
@@ -734,6 +1202,528 @@ func _AdminService_UpdateCityStatus_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AdminService_ListUsersAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUsersAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListUsersAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListUsersAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListUsersAdmin(ctx, req.(*ListUsersAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_GetUserAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).GetUserAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_GetUserAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).GetUserAdmin(ctx, req.(*GetUserAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_SetUserStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUserStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).SetUserStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_SetUserStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).SetUserStatus(ctx, req.(*SetUserStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_SetUserRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUserRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).SetUserRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_SetUserRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).SetUserRole(ctx, req.(*SetUserRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListStaff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListStaffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListStaff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListStaff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListStaff(ctx, req.(*ListStaffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ResetStaffTotp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetStaffTotpRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ResetStaffTotp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ResetStaffTotp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ResetStaffTotp(ctx, req.(*ResetStaffTotpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ExportUserData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExportUserDataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ExportUserData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ExportUserData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ExportUserData(ctx, req.(*ExportUserDataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListPlansAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPlansAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListPlansAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListPlansAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListPlansAdmin(ctx, req.(*ListPlansAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ReviewPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviewPlanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ReviewPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ReviewPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ReviewPlan(ctx, req.(*ReviewPlanRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_CancelPlanAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelPlanAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).CancelPlanAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_CancelPlanAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).CancelPlanAdmin(ctx, req.(*CancelPlanAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListBookingsAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBookingsAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListBookingsAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListBookingsAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListBookingsAdmin(ctx, req.(*ListBookingsAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListPaymentsAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPaymentsAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListPaymentsAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListPaymentsAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListPaymentsAdmin(ctx, req.(*ListPaymentsAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListRefundsAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRefundsAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListRefundsAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListRefundsAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListRefundsAdmin(ctx, req.(*ListRefundsAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListPayoutsAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPayoutsAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListPayoutsAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListPayoutsAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListPayoutsAdmin(ctx, req.(*ListPayoutsAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_MarkPayoutFailed_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkPayoutFailedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).MarkPayoutFailed(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_MarkPayoutFailed_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).MarkPayoutFailed(ctx, req.(*MarkPayoutFailedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListDisputesAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDisputesAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListDisputesAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListDisputesAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListDisputesAdmin(ctx, req.(*ListDisputesAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ReconciliationSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconciliationSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ReconciliationSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ReconciliationSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ReconciliationSummary(ctx, req.(*ReconciliationSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListHostApplications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListHostApplicationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListHostApplications(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListHostApplications_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListHostApplications(ctx, req.(*ListHostApplicationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_RejectHost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RejectHostRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).RejectHost(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_RejectHost_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).RejectHost(ctx, req.(*RejectHostRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListCasesAdmin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCasesAdminRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListCasesAdmin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListCasesAdmin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListCasesAdmin(ctx, req.(*ListCasesAdminRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListAppeals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAppealsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListAppeals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListAppeals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListAppeals(ctx, req.(*ListAppealsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_DecideAppeal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DecideAppealRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).DecideAppeal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_DecideAppeal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).DecideAppeal(ctx, req.(*DecideAppealRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_IssueSanction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IssueSanctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).IssueSanction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_IssueSanction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).IssueSanction(ctx, req.(*IssueSanctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_RevokeSanction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeSanctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).RevokeSanction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_RevokeSanction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).RevokeSanction(ctx, req.(*RevokeSanctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_AdminListCities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListCitiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).AdminListCities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_AdminListCities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).AdminListCities(ctx, req.(*AdminListCitiesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_AdminListExternalEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListExternalEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).AdminListExternalEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_AdminListExternalEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).AdminListExternalEvents(ctx, req.(*AdminListExternalEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_AdminListVenues_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListVenuesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).AdminListVenues(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_AdminListVenues_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).AdminListVenues(ctx, req.(*AdminListVenuesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_DeactivateVenue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeactivateVenueRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).DeactivateVenue(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_DeactivateVenue_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).DeactivateVenue(ctx, req.(*DeactivateVenueRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListAuditLogs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAuditLogsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListAuditLogs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListAuditLogs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListAuditLogs(ctx, req.(*ListAuditLogsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AdminService_ServiceDesc is the grpc.ServiceDesc for AdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -816,6 +1806,122 @@ var AdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateCityStatus",
 			Handler:    _AdminService_UpdateCityStatus_Handler,
+		},
+		{
+			MethodName: "ListUsersAdmin",
+			Handler:    _AdminService_ListUsersAdmin_Handler,
+		},
+		{
+			MethodName: "GetUserAdmin",
+			Handler:    _AdminService_GetUserAdmin_Handler,
+		},
+		{
+			MethodName: "SetUserStatus",
+			Handler:    _AdminService_SetUserStatus_Handler,
+		},
+		{
+			MethodName: "SetUserRole",
+			Handler:    _AdminService_SetUserRole_Handler,
+		},
+		{
+			MethodName: "ListStaff",
+			Handler:    _AdminService_ListStaff_Handler,
+		},
+		{
+			MethodName: "ResetStaffTotp",
+			Handler:    _AdminService_ResetStaffTotp_Handler,
+		},
+		{
+			MethodName: "ExportUserData",
+			Handler:    _AdminService_ExportUserData_Handler,
+		},
+		{
+			MethodName: "ListPlansAdmin",
+			Handler:    _AdminService_ListPlansAdmin_Handler,
+		},
+		{
+			MethodName: "ReviewPlan",
+			Handler:    _AdminService_ReviewPlan_Handler,
+		},
+		{
+			MethodName: "CancelPlanAdmin",
+			Handler:    _AdminService_CancelPlanAdmin_Handler,
+		},
+		{
+			MethodName: "ListBookingsAdmin",
+			Handler:    _AdminService_ListBookingsAdmin_Handler,
+		},
+		{
+			MethodName: "ListPaymentsAdmin",
+			Handler:    _AdminService_ListPaymentsAdmin_Handler,
+		},
+		{
+			MethodName: "ListRefundsAdmin",
+			Handler:    _AdminService_ListRefundsAdmin_Handler,
+		},
+		{
+			MethodName: "ListPayoutsAdmin",
+			Handler:    _AdminService_ListPayoutsAdmin_Handler,
+		},
+		{
+			MethodName: "MarkPayoutFailed",
+			Handler:    _AdminService_MarkPayoutFailed_Handler,
+		},
+		{
+			MethodName: "ListDisputesAdmin",
+			Handler:    _AdminService_ListDisputesAdmin_Handler,
+		},
+		{
+			MethodName: "ReconciliationSummary",
+			Handler:    _AdminService_ReconciliationSummary_Handler,
+		},
+		{
+			MethodName: "ListHostApplications",
+			Handler:    _AdminService_ListHostApplications_Handler,
+		},
+		{
+			MethodName: "RejectHost",
+			Handler:    _AdminService_RejectHost_Handler,
+		},
+		{
+			MethodName: "ListCasesAdmin",
+			Handler:    _AdminService_ListCasesAdmin_Handler,
+		},
+		{
+			MethodName: "ListAppeals",
+			Handler:    _AdminService_ListAppeals_Handler,
+		},
+		{
+			MethodName: "DecideAppeal",
+			Handler:    _AdminService_DecideAppeal_Handler,
+		},
+		{
+			MethodName: "IssueSanction",
+			Handler:    _AdminService_IssueSanction_Handler,
+		},
+		{
+			MethodName: "RevokeSanction",
+			Handler:    _AdminService_RevokeSanction_Handler,
+		},
+		{
+			MethodName: "AdminListCities",
+			Handler:    _AdminService_AdminListCities_Handler,
+		},
+		{
+			MethodName: "AdminListExternalEvents",
+			Handler:    _AdminService_AdminListExternalEvents_Handler,
+		},
+		{
+			MethodName: "AdminListVenues",
+			Handler:    _AdminService_AdminListVenues_Handler,
+		},
+		{
+			MethodName: "DeactivateVenue",
+			Handler:    _AdminService_DeactivateVenue_Handler,
+		},
+		{
+			MethodName: "ListAuditLogs",
+			Handler:    _AdminService_ListAuditLogs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

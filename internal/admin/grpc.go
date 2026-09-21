@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -18,7 +19,10 @@ import (
 // runs), not by this package.
 type Handler struct {
 	socialv1.UnimplementedAdminServiceServer
-	svc *Service
+	svc        *Service
+	pool       *pgxpool.Pool
+	cancelPlan PlanCanceller
+	exportUser UserExporter
 }
 
 func NewHandler(svc *Service) *Handler {
@@ -72,12 +76,18 @@ func (h *Handler) GetDashboardStats(ctx context.Context, req *socialv1.GetDashbo
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to load dashboard stats")
 	}
-	return &socialv1.GetDashboardStatsResponse{
+	out := &socialv1.GetDashboardStatsResponse{
 		Dau:           stats.DAU,
 		Mau:           stats.MAU,
 		BookingsToday: stats.BookingsToday,
 		GmvMinorUnits: stats.GMVMinorUnits,
-	}, nil
+	}
+	if h.pool != nil {
+		if err := h.fillDashboard(ctx, out); err != nil {
+			return nil, status.Error(codes.Internal, "failed to load dashboard stats")
+		}
+	}
+	return out, nil
 }
 
 func (h *Handler) ApproveHost(ctx context.Context, req *socialv1.ApproveHostRequest) (*socialv1.ApproveHostResponse, error) {
@@ -96,6 +106,9 @@ func (h *Handler) MarkPayoutProcessed(ctx context.Context, req *socialv1.MarkPay
 	if err := h.svc.MarkPayoutProcessed(ctx, req.GetPayoutId(), actorID); err != nil {
 		if err == ErrInvalidInput {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		if err == ErrNotFound {
+			return nil, status.Error(codes.FailedPrecondition, "this payout doesn't exist or is not pending")
 		}
 		return nil, status.Error(codes.Internal, "failed to mark payout processed")
 	}

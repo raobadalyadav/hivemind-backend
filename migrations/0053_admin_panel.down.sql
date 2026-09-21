@@ -1,0 +1,9 @@
+ALTER TABLE devices DROP COLUMN IF EXISTS updated_at;
+DROP TABLE IF EXISTS disputes;
+ALTER TABLE payouts DROP COLUMN IF EXISTS updated_at, DROP COLUMN IF EXISTS failure_reason, DROP COLUMN IF EXISTS gateway_transfer_id;
+ALTER TABLE payout_accounts DROP COLUMN IF EXISTS reject_reason, DROP COLUMN IF EXISTS pan_enc, DROP COLUMN IF EXISTS ifsc, DROP COLUMN IF EXISTS bank_last4;
+ALTER TABLE appeals DROP COLUMN IF EXISTS decided_at, DROP COLUMN IF EXISTS decision_note, DROP COLUMN IF EXISTS decided_by;
+ALTER TABLE sanctions DROP COLUMN IF EXISTS revoked_at, DROP COLUMN IF EXISTS expires_at, DROP COLUMN IF EXISTS issued_by, DROP COLUMN IF EXISTS reason;
+DROP INDEX IF EXISTS plans_review_pending_idx;
+ALTER TABLE plans DROP COLUMN IF EXISTS review_note, DROP COLUMN IF EXISTS review_status;
+DROP TABLE IF EXISTS staff_totp;

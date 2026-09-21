@@ -206,3 +206,34 @@ func (r *Repository) UnblockUser(ctx context.Context, userID, blockedUserID stri
 	_, err := r.pool.Exec(ctx, `DELETE FROM blocks WHERE user_id = $1 AND blocked_user_id = $2`, userID, blockedUserID)
 	return err
 }
+
+// Appeal files the appeal and marks the case appealed in one transaction. Only the person the case is about, or
+// someone sanctioned because of it, may appeal a resolved case, once.
+func (r *Repository) Appeal(ctx context.Context, caseID, userID, statement string) (string, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+	var eligible bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+		  SELECT 1 FROM moderation_cases mc JOIN reports r ON r.id = mc.report_id
+		  WHERE mc.id = $1::uuid AND mc.status = 'resolved'
+		    AND ((r.subject_type = 'user' AND r.subject_id = $2::uuid)
+		         OR EXISTS (SELECT 1 FROM sanctions s WHERE s.case_id = mc.id AND s.user_id = $2::uuid))
+		    AND NOT EXISTS (SELECT 1 FROM appeals a WHERE a.case_id = mc.id AND a.user_id = $2::uuid))`, caseID, userID).Scan(&eligible); err != nil {
+		return "", ErrNotEligible // a malformed id is just "not yours"
+	}
+	if !eligible {
+		return "", ErrNotEligible
+	}
+	var id string
+	if err := tx.QueryRow(ctx, `INSERT INTO appeals (case_id, user_id, statement) VALUES ($1::uuid, $2::uuid, $3) RETURNING id::text`, caseID, userID, statement).Scan(&id); err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE moderation_cases SET status = 'appealed', updated_at = now() WHERE id = $1::uuid`, caseID); err != nil {
+		return "", err
+	}
+	return id, tx.Commit(ctx)
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -8,7 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/grpc"
+
 	"github.com/hivemind/backend/config"
+	"github.com/hivemind/backend/pkg/grpcmiddleware"
 )
 
 func get(t *testing.T, mux *http.ServeMux, path string) *httptest.ResponseRecorder {
@@ -56,5 +60,26 @@ func TestAppConfig_ServesTheLaunchSwitchesUncached(t *testing.T) {
 	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" ||
 		!strings.Contains(rec.Body.String(), `"min_version":"1.4.0"`) || !strings.Contains(rec.Body.String(), "Back at 6 pm") {
 		t.Fatalf("unexpected response: %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+}
+
+func TestMetrics_ClosedWithoutATokenAndProtectedWithOne(t *testing.T) {
+	off := http.NewServeMux()
+	registerMetrics(off, config.Config{})
+	if rec := get(t, off, "/metrics"); rec.Code != 404 {
+		t.Fatalf("no METRICS_TOKEN: the endpoint must not exist, got %d", rec.Code)
+	}
+	on := http.NewServeMux()
+	registerMetrics(on, config.Config{MetricsToken: "s3cret-token"})
+	if rec := get(t, on, "/metrics"); rec.Code != 401 {
+		t.Fatalf("without the token: %d", rec.Code)
+	}
+	grpcmiddleware.MetricsUnaryInterceptor()(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/x.Y/Z"}, func(context.Context, any) (any, error) { return nil, nil })
+	req := httptest.NewRequest("GET", "/metrics", nil)
+	req.Header.Set("Authorization", "Bearer s3cret-token")
+	rec := httptest.NewRecorder()
+	on.ServeHTTP(rec, req)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "hivemind_grpc_requests_total") {
+		t.Fatalf("with the token: %d %.100s", rec.Code, rec.Body)
 	}
 }

@@ -51,6 +51,7 @@ import (
 	"github.com/hivemind/backend/internal/search"
 	"github.com/hivemind/backend/internal/smartgroups"
 	"github.com/hivemind/backend/internal/social"
+	"github.com/hivemind/backend/internal/staffauth"
 	"github.com/hivemind/backend/internal/stories"
 	"github.com/hivemind/backend/internal/subscriptions"
 	"github.com/hivemind/backend/internal/users"
@@ -66,6 +67,7 @@ import (
 	"github.com/hivemind/backend/pkg/observability"
 	"github.com/hivemind/backend/pkg/push"
 	"github.com/hivemind/backend/pkg/security"
+	"github.com/hivemind/backend/pkg/sms"
 )
 
 func main() {
@@ -120,8 +122,8 @@ func main() {
 	activeCheck := func(ctx context.Context, userID string) (grpcmiddleware.AccountState, error) {
 		var st grpcmiddleware.AccountState
 		err := pool.QueryRow(ctx, `SELECT status = 'active', age_verified,
-			EXISTS (SELECT 1 FROM consents c WHERE c.user_id = users.id AND c.consent_type = 'terms:' || $2::text)
-			FROM users WHERE id = $1`, userID, users.CurrentTermsVersion).Scan(&st.Active, &st.Adult, &st.Agreed)
+			EXISTS (SELECT 1 FROM consents c WHERE c.user_id = users.id AND c.consent_type = 'terms:' || $2::text), role::text
+			FROM users WHERE id = $1`, userID, users.CurrentTermsVersion).Scan(&st.Active, &st.Adult, &st.Agreed, &st.Role)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return grpcmiddleware.AccountState{}, nil
 		}
@@ -129,10 +131,16 @@ func main() {
 	}
 	serverOpts := []grpc.ServerOption{grpc.ChainUnaryInterceptor(
 		grpcmiddleware.RecoveryUnaryInterceptor(logger),
+		grpcmiddleware.MetricsUnaryInterceptor(),
 		grpcmiddleware.LoggingUnaryInterceptor(logger),
 		grpcmiddleware.PublicRateLimitInterceptor(publicLimiter, cfg.TrustProxyHeaders),
 		grpcmiddleware.AuthUnaryInterceptor(issuer),
 		grpcmiddleware.ActiveUserInterceptor(activeCheck, 30*time.Second),
+		grpcmiddleware.StaffAuditInterceptor(func(ctx context.Context, actorID, action, subjectID string, details []byte) error {
+			_, err := pool.Exec(ctx, `INSERT INTO audit_logs (actor_id, action, subject_type, subject_id, details)
+				VALUES (NULLIF($1,'')::uuid, $2, 'rpc', NULLIF($3,'')::uuid, $4::jsonb)`, actorID, action, subjectID, string(details))
+			return err
+		}, logger),
 		grpcmiddleware.UserRateLimitInterceptor(userLimiter),
 	)}
 	if cfg.TLSCertFile != "" {
@@ -221,7 +229,7 @@ func main() {
 		promotionGateway = cashfreeClient
 	}
 	promotionsSvc := promotions.NewService(promotions.NewRepository(pool), plansSvc, promotionGateway, logger)
-	hostSvc := host.NewService(host.NewRepository(pool), subscriptionsSvc)
+	hostSvc := host.NewService(host.NewRepository(pool).WithSealer(security.NewSealer(cfg.PayoutEncKey)), subscriptionsSvc)
 	venuesSvc := venues.NewService(venues.NewRepository(pool), subscriptionsSvc)
 	reviewsSvc := reviews.NewService(reviews.NewRepository(pool), bookingsSvc)
 
@@ -241,7 +249,11 @@ func main() {
 	socialv1.RegisterChatServiceServer(srv, chat.NewHandler(chatSvc))
 	socialv1.RegisterAvailabilityServiceServer(srv, availability.NewHandler(availabilitySvc))
 	socialv1.RegisterReferralServiceServer(srv, referral.NewHandler(referral.NewService(referral.NewRepository(pool))))
-	socialv1.RegisterSafetyServiceServer(srv, safety.NewHandler(safety.NewService(safety.NewRepository(pool), emailSender, cfg.EmergencyNumber)))
+	safetySvc := safety.NewService(safety.NewRepository(pool), emailSender, cfg.EmergencyNumber)
+	if cfg.TwilioAccountSID != "" && cfg.SMSFrom != "" {
+		safetySvc.WithSMS(sms.NewClient(cfg.TwilioAccountSID, cfg.TwilioAuthToken, cfg.SMSFrom))
+	}
+	socialv1.RegisterSafetyServiceServer(srv, safety.NewHandler(safetySvc))
 	socialv1.RegisterExternalEventServiceServer(srv, externalevents.NewHandler(externalevents.NewService(externalevents.NewRepository(pool), chatSvc)))
 	socialv1.RegisterMeetServiceServer(srv, meet.NewHandler(meet.NewService(meet.NewRepository(pool)).WithDM(chatSvc)))
 	socialv1.RegisterVerificationServiceServer(srv, verification.NewHandler(verification.NewService(pool).WithMedia(mediaResolver)))
@@ -251,7 +263,13 @@ func main() {
 	socialv1.RegisterNotificationServiceServer(srv, notifications.NewHandler(notifications.NewService(notifications.NewRepository(pool), emailSender, pushSender, logger)))
 	socialv1.RegisterSearchServiceServer(srv, search.NewHandler(search.NewService(search.NewRepository(pool))))
 	socialv1.RegisterRecommendationServiceServer(srv, recommendation.NewHandler(recommendation.NewService(recommendation.NewRepository(pool))))
-	socialv1.RegisterAdminServiceServer(srv, admin.NewHandler(admin.NewService(admin.NewRepository(pool)).WithMediaBaseURL(cfg.MediaPublicBaseURL)))
+	socialv1.RegisterAdminServiceServer(srv, admin.NewHandler(admin.NewService(admin.NewRepository(pool)).WithMediaBaseURL(cfg.MediaPublicBaseURL)).WithPanel(pool,
+		func(ctx context.Context, planID, actorID, reason string) error {
+			_, err := plansSvc.CancelPlan(ctx, planID, actorID, "admin", reason, false) // as an admin: refunds and notices follow the host's own path
+			return err
+		},
+		users.NewService(users.NewRepository(pool)).ExportData))
+	socialv1.RegisterStaffAuthServiceServer(srv, staffauth.NewHandler(staffauth.NewService(pool, security.NewSealer(cfg.StaffTOTPKey), issuer).WithGoogle(googleVerifierOrNil(googleVerifier))))
 	socialv1.RegisterVenueServiceServer(srv, venues.NewHandler(venuesSvc))
 	socialv1.RegisterHostServiceServer(srv, host.NewHandler(hostSvc))
 	socialv1.RegisterPromotionServiceServer(srv, promotions.NewHandler(promotionsSvc))
@@ -288,6 +306,7 @@ func main() {
 	registerHealth(webhookMux, pool, rdb)
 	registerWellKnown(webhookMux, cfg)
 	registerAppConfig(webhookMux, cfg)
+	registerMetrics(webhookMux, cfg)
 	if mediaSvc != nil {
 		media.NewHandler(mediaSvc, issuer, logger).Register(webhookMux)
 	}
@@ -328,4 +347,12 @@ func main() {
 		srv.Stop()
 	}
 	logger.Info("server exited")
+}
+
+// googleVerifierOrNil keeps a nil *oauth.Verifier from becoming a non-nil interface value.
+func googleVerifierOrNil(v *oauth.Verifier) staffauth.TokenVerifier {
+	if v == nil {
+		return nil
+	}
+	return v
 }

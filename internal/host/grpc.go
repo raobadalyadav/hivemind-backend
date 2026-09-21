@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"errors"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -26,10 +27,14 @@ func (h *Handler) ApplyForHost(ctx context.Context, req *socialv1.ApplyForHostRe
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	a, err := h.svc.ApplyForHost(ctx, hostID, req.GetIdDocumentUrl(), req.GetBankAccountNumber(), req.GetBankIfsc())
+	a, err := h.svc.ApplyForHost(ctx, hostID, req.GetIdDocumentUrl(), req.GetBankAccountNumber(), req.GetBankIfsc(), req.GetPan())
 	if err != nil {
-		if err == ErrInvalidInput {
+		var bad ErrBadBankDetails
+		switch {
+		case err == ErrInvalidInput:
 			return nil, status.Error(codes.InvalidArgument, err.Error())
+		case errors.As(err, &bad):
+			return nil, status.Error(codes.InvalidArgument, "your "+bad.Field+" doesn't look right")
 		}
 		return nil, status.Error(codes.Internal, "failed to apply for host status")
 	}

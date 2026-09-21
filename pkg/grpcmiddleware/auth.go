@@ -19,6 +19,7 @@ type contextKey string
 const (
 	userIDContextKey contextKey = "user_id"
 	roleContextKey   contextKey = "role"
+	mfaContextKey    contextKey = "mfa"
 )
 
 // publicMethods lists full gRPC method names (service/Method) that don't require a token.
@@ -28,46 +29,14 @@ var publicMethods = map[string]bool{
 	"/social.v1.AuthService/RefreshToken":           true,
 	"/social.v1.AuthService/RequestAccountRecovery": true,
 	"/social.v1.AuthService/RecoverAccount":         true,
+	"/social.v1.StaffAuthService/SignInWithGoogle":  true,
 	"/grpc.health.v1.Health/Check":                  true,
 	"/grpc.health.v1.Health/Watch":                  true,
 }
 
-// adminMethods lists full gRPC method names restricted to admin/super_admin
-// roles — the RBAC gate PRD §23 calls for on the admin surface, plus any
-// other RPC that isn't self-referential (acts on/sends to someone other than
-// the caller) and would otherwise let any authenticated user act as an
-// admin without being one.
-var adminMethods = map[string]bool{
-	"/social.v1.AdminService/ListUsers":                true,
-	"/social.v1.AdminService/SuspendUser":              true,
-	"/social.v1.AdminService/ListReports":              true,
-	"/social.v1.AdminService/OverrideBookingStatus":    true,
-	"/social.v1.AdminService/GetDashboardStats":        true,
-	"/social.v1.NotificationService/SendNotification":  true,
-	"/social.v1.ModerationService/ResolveCase":         true,
-	"/social.v1.PaymentService/RefundPayment":          true, // moves money: only staff (the worker refunds cancelled bookings internally, not via this RPC)
-	"/social.v1.AdminService/ApproveHost":              true,
-	"/social.v1.AdminService/MarkPayoutProcessed":      true,
-	"/social.v1.AdminService/AdminGrantCredit":         true,
-	"/social.v1.AdminService/CreateCoupon":             true,
-	"/social.v1.AdminService/ListCoupons":              true,
-	"/social.v1.AdminService/DeactivateCoupon":         true,
-	"/social.v1.AdminService/CreateCity":               true,
-	"/social.v1.AdminService/UpdateCityStatus":         true,
-	"/social.v1.AdminService/ListVerificationRequests": true,
-	"/social.v1.AdminService/ReviewVerification":       true,
-	"/social.v1.AdminService/ListSOSEvents":            true,
-	"/social.v1.AdminService/AcknowledgeSOSEvent":      true,
-	"/social.v1.AdminService/CreateExternalEvent":      true,
-	"/social.v1.AdminService/DeactivateExternalEvent":  true,
-}
-
-// IsAdminRole reports whether a role may act as staff (handlers use it for admin-or-owner checks).
-func IsAdminRole(role string) bool { return isAdminRole(role) }
-
-func isAdminRole(role string) bool {
-	return role == "admin" || role == "super_admin"
-}
+// IsAdminRole reports whether a role is admin or super_admin (handlers use it for admin-or-owner checks; the
+// finer-grained staff roles are handled by RoleHas / StaffCan in staff.go).
+func IsAdminRole(role string) bool { return role == "admin" || role == "super_admin" }
 
 func UserIDFromContext(ctx context.Context) (string, bool) {
 	id, ok := ctx.Value(userIDContextKey).(string)
@@ -99,12 +68,28 @@ func AuthUnaryInterceptor(issuer *security.TokenIssuer) grpc.UnaryServerIntercep
 			return nil, status.Error(codes.Unauthenticated, "invalid token")
 		}
 
-		if adminMethods[info.FullMethod] && !isAdminRole(claims.Role) {
-			return nil, status.Error(codes.PermissionDenied, "admin role required")
+		if perm, staff := methodPermission[info.FullMethod]; staff {
+			if !RoleHas(claims.Role, perm) {
+				return nil, status.Error(codes.PermissionDenied, "your role can't do this")
+			}
+			if !claims.MFA {
+				return nil, status.Error(codes.PermissionDenied, "two-factor verification required")
+			}
+		} else if staffAuthMethods[info.FullMethod] && !IsStaffRole(claims.Role) {
+			return nil, status.Error(codes.PermissionDenied, "staff only")
 		}
 
+		noteUser(ctx, claims.UserID)
 		ctx = context.WithValue(ctx, userIDContextKey, claims.UserID)
 		ctx = context.WithValue(ctx, roleContextKey, claims.Role)
+		ctx = context.WithValue(ctx, mfaContextKey, claims.MFA)
 		return handler(ctx, req)
 	}
+}
+
+// WithIdentity returns a context as the auth interceptor would have built it (for tests of handlers that read the caller).
+func WithIdentity(ctx context.Context, userID, role string, mfa bool) context.Context {
+	ctx = context.WithValue(ctx, userIDContextKey, userID)
+	ctx = context.WithValue(ctx, roleContextKey, role)
+	return context.WithValue(ctx, mfaContextKey, mfa)
 }

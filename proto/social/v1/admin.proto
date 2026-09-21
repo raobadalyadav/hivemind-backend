@@ -5,6 +5,7 @@ package social.v1;
 import "google/protobuf/timestamp.proto";
 import "social/v1/common.proto";
 import "social/v1/external_event.proto";
+import "social/v1/admin_panel.proto";
 
 option go_package = "github.com/hivemind/backend/gen/social/v1;socialv1";
 
@@ -40,6 +41,44 @@ service AdminService {
 
   rpc CreateCity(CreateCityRequest) returns (City);
   rpc UpdateCityStatus(UpdateCityStatusRequest) returns (UpdateCityStatusResponse);
+
+  // Admin web panel (rich, paged, audited). Each is gated by one permission in pkg/grpcmiddleware/staff.go;
+  // ListUsers / ListReports above only return ids and are kept for older callers.
+  rpc ListUsersAdmin(ListUsersAdminRequest) returns (ListUsersAdminResponse);
+  rpc GetUserAdmin(GetUserAdminRequest) returns (AdminUserDetail);
+  rpc SetUserStatus(SetUserStatusRequest) returns (SetUserStatusResponse);
+  rpc SetUserRole(SetUserRoleRequest) returns (SetUserRoleResponse);
+  rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
+  rpc ResetStaffTotp(ResetStaffTotpRequest) returns (ResetStaffTotpResponse);
+  rpc ExportUserData(ExportUserDataRequest) returns (ExportUserDataResponse);
+
+  rpc ListPlansAdmin(ListPlansAdminRequest) returns (ListPlansAdminResponse);
+  rpc ReviewPlan(ReviewPlanRequest) returns (ReviewPlanResponse);
+  rpc CancelPlanAdmin(CancelPlanAdminRequest) returns (CancelPlanAdminResponse);
+  rpc ListBookingsAdmin(ListBookingsAdminRequest) returns (ListBookingsAdminResponse);
+
+  rpc ListPaymentsAdmin(ListPaymentsAdminRequest) returns (ListPaymentsAdminResponse);
+  rpc ListRefundsAdmin(ListRefundsAdminRequest) returns (ListRefundsAdminResponse);
+  rpc ListPayoutsAdmin(ListPayoutsAdminRequest) returns (ListPayoutsAdminResponse);
+  rpc MarkPayoutFailed(MarkPayoutFailedRequest) returns (MarkPayoutFailedResponse);
+  rpc ListDisputesAdmin(ListDisputesAdminRequest) returns (ListDisputesAdminResponse);
+  rpc ReconciliationSummary(ReconciliationSummaryRequest) returns (ReconciliationSummaryResponse);
+
+  rpc ListHostApplications(ListHostApplicationsRequest) returns (ListHostApplicationsResponse);
+  rpc RejectHost(RejectHostRequest) returns (RejectHostResponse);
+
+  rpc ListCasesAdmin(ListCasesAdminRequest) returns (ListCasesAdminResponse);
+  rpc ListAppeals(ListAppealsRequest) returns (ListAppealsResponse);
+  rpc DecideAppeal(DecideAppealRequest) returns (DecideAppealResponse);
+  rpc IssueSanction(IssueSanctionRequest) returns (IssueSanctionResponse);
+  rpc RevokeSanction(RevokeSanctionRequest) returns (RevokeSanctionResponse);
+
+  rpc AdminListCities(AdminListCitiesRequest) returns (AdminListCitiesResponse);
+  rpc AdminListExternalEvents(AdminListExternalEventsRequest) returns (AdminListExternalEventsResponse);
+  rpc AdminListVenues(AdminListVenuesRequest) returns (AdminListVenuesResponse);
+  rpc DeactivateVenue(DeactivateVenueRequest) returns (DeactivateVenueResponse);
+
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
 }
 
 message ListUsersRequest {
@@ -88,6 +127,9 @@ message GetDashboardStatsResponse {
   int64 mau = 2;
   int64 bookings_today = 3;
   int64 gmv_minor_units = 4;
+  int64 new_users_today = 5;
+  DashboardQueues queues = 6;
+  repeated DashboardDay last_14_days = 7;
 }
 
 message ApproveHostRequest {

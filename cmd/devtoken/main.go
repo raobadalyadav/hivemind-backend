@@ -1,9 +1,11 @@
-// Command devtoken prints a user id and access token for signing in to the
-// mobile app's "Developer sign-in" against a LOCAL backend, without Google or
-// Apple. It finds or creates a user by email and signs a token with the same
-// JWT_SECRET the API uses.
+// Command devtoken prints a user id and access token for calling a LOCAL backend
+// from scripts and tests, without Google or Apple (the apps have no developer
+// sign-in). It finds or creates a user by email and signs a token with the same
+// JWT_SECRET the API uses. With -role it also sets that role, and for a staff
+// role issues the two-factor ("mfa") token the admin RPCs need.
 //
 //	go run ./cmd/devtoken -email dev@hivemind.local -onboarded
+//	go run ./cmd/devtoken -email staff@hivemind.local -role finance
 //
 // Development only: it refuses to run unless APP_ENV is empty or "dev".
 package main
@@ -18,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/hivemind/backend/config"
+	"github.com/hivemind/backend/pkg/grpcmiddleware"
 	"github.com/hivemind/backend/pkg/security"
 )
 
@@ -26,6 +29,8 @@ func main() {
 	name := flag.String("name", "Dev User", "display name for a newly created user")
 	ttl := flag.Duration("ttl", 24*time.Hour, "token lifetime")
 	onboarded := flag.Bool("onboarded", false, "give the user a city and 5 interests (if missing) so the app skips onboarding")
+	role := flag.String("role", "", "set this role on the user (user, host, moderator, support, finance, city_ops, admin, super_admin)")
+	firstStep := flag.Bool("first-step", false, "with a staff -role: issue the token a Google sign-in gives (no two-factor yet) instead of the two-factor one")
 	flag.Parse()
 
 	if env := os.Getenv("APP_ENV"); env != "" && env != "dev" {
@@ -59,7 +64,18 @@ func main() {
 		}
 	}
 
-	token, _, err := security.NewTokenIssuer(cfg.JWTSecret, *ttl).Issue(id, "user")
+	issuer := security.NewTokenIssuer(cfg.JWTSecret, *ttl)
+	issue := func() (string, time.Time, error) { return issuer.Issue(id, "user") }
+	if *role != "" {
+		if _, err := pool.Exec(ctx, `UPDATE users SET role = $2::user_role WHERE id = $1`, id, *role); err != nil {
+			fatal(err)
+		}
+		issue = func() (string, time.Time, error) { return issuer.Issue(id, *role) }
+		if grpcmiddleware.IsStaffRole(*role) && !*firstStep {
+			issue = func() (string, time.Time, error) { return issuer.IssueStaff(id, *role) }
+		}
+	}
+	token, _, err := issue()
 	if err != nil {
 		fatal(err)
 	}

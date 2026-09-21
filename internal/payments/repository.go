@@ -9,7 +9,9 @@ package payments
 import (
 	"context"
 	"errors"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -506,4 +508,44 @@ func (r *Repository) cancelUnpaid(ctx context.Context, where, arg string) error 
 func isBadUUID(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "22P02"
+}
+
+// Dispute is a chargeback reported by the gateway (webhook), kept for staff to answer before the deadline.
+type Dispute struct {
+	GatewayID   string
+	OrderID     string
+	Status      string
+	AmountMinor int64
+	Reason      string
+	DueBy       *time.Time
+	Raw         []byte
+}
+
+// UpsertDispute records a chargeback idempotently (the gateway redelivers and updates them) and audits the
+// first sighting. It reports whether the dispute was new.
+func (r *Repository) UpsertDispute(ctx context.Context, d Dispute) (bool, error) {
+	orderUUID := ""
+	if _, err := uuid.Parse(d.OrderID); err == nil {
+		orderUUID = d.OrderID
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	var inserted bool
+	if err := tx.QueryRow(ctx, `
+		INSERT INTO disputes (gateway_dispute_id, payment_id, gateway_order_id, status, amount_minor, reason, due_by, raw)
+		VALUES ($1, (SELECT id FROM payments WHERE order_id = NULLIF($2,'')::uuid ORDER BY created_at LIMIT 1), $3, $4, $5, $6, $7, $8)
+		ON CONFLICT (gateway_dispute_id) DO UPDATE SET status = EXCLUDED.status, amount_minor = EXCLUDED.amount_minor,
+		  reason = EXCLUDED.reason, due_by = EXCLUDED.due_by, raw = EXCLUDED.raw, updated_at = now()
+		RETURNING (xmax = 0)`, d.GatewayID, orderUUID, d.OrderID, d.Status, d.AmountMinor, d.Reason, d.DueBy, d.Raw).Scan(&inserted); err != nil {
+		return false, err
+	}
+	if inserted {
+		if _, err := tx.Exec(ctx, `INSERT INTO audit_logs (actor_id, action, subject_type, details) VALUES (NULL, 'dispute_opened', 'dispute', $1)`, d.Raw); err != nil {
+			return false, err
+		}
+	}
+	return inserted, tx.Commit(ctx)
 }

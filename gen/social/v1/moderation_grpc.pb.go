@@ -22,6 +22,7 @@ const (
 	ModerationService_SubmitReport_FullMethodName     = "/social.v1.ModerationService/SubmitReport"
 	ModerationService_GetCase_FullMethodName          = "/social.v1.ModerationService/GetCase"
 	ModerationService_ResolveCase_FullMethodName      = "/social.v1.ModerationService/ResolveCase"
+	ModerationService_AppealCase_FullMethodName       = "/social.v1.ModerationService/AppealCase"
 	ModerationService_BlockUser_FullMethodName        = "/social.v1.ModerationService/BlockUser"
 	ModerationService_ListBlockedUsers_FullMethodName = "/social.v1.ModerationService/ListBlockedUsers"
 	ModerationService_UnblockUser_FullMethodName      = "/social.v1.ModerationService/UnblockUser"
@@ -37,6 +38,10 @@ type ModerationServiceClient interface {
 	SubmitReport(ctx context.Context, in *SubmitReportRequest, opts ...grpc.CallOption) (*ModerationCase, error)
 	GetCase(ctx context.Context, in *GetCaseRequest, opts ...grpc.CallOption) (*ModerationCase, error)
 	ResolveCase(ctx context.Context, in *ResolveCaseRequest, opts ...grpc.CallOption) (*ModerationCase, error)
+	// AppealCase lets someone who is the subject of a resolved case (or was sanctioned because of it) contest the
+	// decision; a moderator decides it in the admin panel. Suspended/banned accounts can't call the API and appeal
+	// through support instead.
+	AppealCase(ctx context.Context, in *AppealCaseRequest, opts ...grpc.CallOption) (*AppealCaseResponse, error)
 	BlockUser(ctx context.Context, in *BlockUserRequest, opts ...grpc.CallOption) (*BlockUserResponse, error)
 	// Blocked-users list and undo (flow.md §44 Safety Center). Caller-keyed.
 	ListBlockedUsers(ctx context.Context, in *ListBlockedUsersRequest, opts ...grpc.CallOption) (*ListBlockedUsersResponse, error)
@@ -78,6 +83,16 @@ func (c *moderationServiceClient) ResolveCase(ctx context.Context, in *ResolveCa
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ModerationCase)
 	err := c.cc.Invoke(ctx, ModerationService_ResolveCase_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationServiceClient) AppealCase(ctx context.Context, in *AppealCaseRequest, opts ...grpc.CallOption) (*AppealCaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AppealCaseResponse)
+	err := c.cc.Invoke(ctx, ModerationService_AppealCase_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -133,6 +148,10 @@ type ModerationServiceServer interface {
 	SubmitReport(context.Context, *SubmitReportRequest) (*ModerationCase, error)
 	GetCase(context.Context, *GetCaseRequest) (*ModerationCase, error)
 	ResolveCase(context.Context, *ResolveCaseRequest) (*ModerationCase, error)
+	// AppealCase lets someone who is the subject of a resolved case (or was sanctioned because of it) contest the
+	// decision; a moderator decides it in the admin panel. Suspended/banned accounts can't call the API and appeal
+	// through support instead.
+	AppealCase(context.Context, *AppealCaseRequest) (*AppealCaseResponse, error)
 	BlockUser(context.Context, *BlockUserRequest) (*BlockUserResponse, error)
 	// Blocked-users list and undo (flow.md §44 Safety Center). Caller-keyed.
 	ListBlockedUsers(context.Context, *ListBlockedUsersRequest) (*ListBlockedUsersResponse, error)
@@ -158,6 +177,9 @@ func (UnimplementedModerationServiceServer) GetCase(context.Context, *GetCaseReq
 }
 func (UnimplementedModerationServiceServer) ResolveCase(context.Context, *ResolveCaseRequest) (*ModerationCase, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveCase not implemented")
+}
+func (UnimplementedModerationServiceServer) AppealCase(context.Context, *AppealCaseRequest) (*AppealCaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AppealCase not implemented")
 }
 func (UnimplementedModerationServiceServer) BlockUser(context.Context, *BlockUserRequest) (*BlockUserResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BlockUser not implemented")
@@ -242,6 +264,24 @@ func _ModerationService_ResolveCase_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ModerationServiceServer).ResolveCase(ctx, req.(*ResolveCaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationService_AppealCase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppealCaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationServiceServer).AppealCase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationService_AppealCase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationServiceServer).AppealCase(ctx, req.(*AppealCaseRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -336,6 +376,10 @@ var ModerationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveCase",
 			Handler:    _ModerationService_ResolveCase_Handler,
+		},
+		{
+			MethodName: "AppealCase",
+			Handler:    _ModerationService_AppealCase_Handler,
 		},
 		{
 			MethodName: "BlockUser",

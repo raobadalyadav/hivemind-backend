@@ -760,6 +760,110 @@ func (*UnblockUserResponse) Descriptor() ([]byte, []int) {
 	return file_social_v1_moderation_proto_rawDescGZIP(), []int{12}
 }
 
+type AppealCaseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CaseId        string                 `protobuf:"bytes,1,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	Statement     string                 `protobuf:"bytes,2,opt,name=statement,proto3" json:"statement,omitempty"` // 10–1000 characters
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppealCaseRequest) Reset() {
+	*x = AppealCaseRequest{}
+	mi := &file_social_v1_moderation_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppealCaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppealCaseRequest) ProtoMessage() {}
+
+func (x *AppealCaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_social_v1_moderation_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppealCaseRequest.ProtoReflect.Descriptor instead.
+func (*AppealCaseRequest) Descriptor() ([]byte, []int) {
+	return file_social_v1_moderation_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AppealCaseRequest) GetCaseId() string {
+	if x != nil {
+		return x.CaseId
+	}
+	return ""
+}
+
+func (x *AppealCaseRequest) GetStatement() string {
+	if x != nil {
+		return x.Statement
+	}
+	return ""
+}
+
+type AppealCaseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppealId      string                 `protobuf:"bytes,1,opt,name=appeal_id,json=appealId,proto3" json:"appeal_id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"` // pending
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppealCaseResponse) Reset() {
+	*x = AppealCaseResponse{}
+	mi := &file_social_v1_moderation_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppealCaseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppealCaseResponse) ProtoMessage() {}
+
+func (x *AppealCaseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_social_v1_moderation_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppealCaseResponse.ProtoReflect.Descriptor instead.
+func (*AppealCaseResponse) Descriptor() ([]byte, []int) {
+	return file_social_v1_moderation_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *AppealCaseResponse) GetAppealId() string {
+	if x != nil {
+		return x.AppealId
+	}
+	return ""
+}
+
+func (x *AppealCaseResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 var File_social_v1_moderation_proto protoreflect.FileDescriptor
 
 const file_social_v1_moderation_proto_rawDesc = "" +
@@ -814,18 +918,26 @@ const file_social_v1_moderation_proto_rawDesc = "" +
 	"\x05users\x18\x01 \x03(\v2\x16.social.v1.BlockedUserR\x05users\"<\n" +
 	"\x12UnblockUserRequest\x12&\n" +
 	"\x0fblocked_user_id\x18\x01 \x01(\tR\rblockedUserId\"\x15\n" +
-	"\x13UnblockUserResponse*a\n" +
+	"\x13UnblockUserResponse\"J\n" +
+	"\x11AppealCaseRequest\x12\x17\n" +
+	"\acase_id\x18\x01 \x01(\tR\x06caseId\x12\x1c\n" +
+	"\tstatement\x18\x02 \x01(\tR\tstatement\"I\n" +
+	"\x12AppealCaseResponse\x12\x1b\n" +
+	"\tappeal_id\x18\x01 \x01(\tR\bappealId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status*a\n" +
 	"\n" +
 	"CaseStatus\x12\x1b\n" +
 	"\x17CASE_STATUS_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04OPEN\x10\x01\x12\x10\n" +
 	"\fUNDER_REVIEW\x10\x02\x12\f\n" +
 	"\bRESOLVED\x10\x03\x12\f\n" +
-	"\bAPPEALED\x10\x042\xa7\x04\n" +
+	"\bAPPEALED\x10\x042\xf2\x04\n" +
 	"\x11ModerationService\x12I\n" +
 	"\fSubmitReport\x12\x1e.social.v1.SubmitReportRequest\x1a\x19.social.v1.ModerationCase\x12?\n" +
 	"\aGetCase\x12\x19.social.v1.GetCaseRequest\x1a\x19.social.v1.ModerationCase\x12G\n" +
-	"\vResolveCase\x12\x1d.social.v1.ResolveCaseRequest\x1a\x19.social.v1.ModerationCase\x12F\n" +
+	"\vResolveCase\x12\x1d.social.v1.ResolveCaseRequest\x1a\x19.social.v1.ModerationCase\x12I\n" +
+	"\n" +
+	"AppealCase\x12\x1c.social.v1.AppealCaseRequest\x1a\x1d.social.v1.AppealCaseResponse\x12F\n" +
 	"\tBlockUser\x12\x1b.social.v1.BlockUserRequest\x1a\x1c.social.v1.BlockUserResponse\x12[\n" +
 	"\x10ListBlockedUsers\x12\".social.v1.ListBlockedUsersRequest\x1a#.social.v1.ListBlockedUsersResponse\x12L\n" +
 	"\vUnblockUser\x12\x1d.social.v1.UnblockUserRequest\x1a\x1e.social.v1.UnblockUserResponse\x12J\n" +
@@ -844,7 +956,7 @@ func file_social_v1_moderation_proto_rawDescGZIP() []byte {
 }
 
 var file_social_v1_moderation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_social_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_social_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_social_v1_moderation_proto_goTypes = []any{
 	(CaseStatus)(0),                  // 0: social.v1.CaseStatus
 	(*ModerationCase)(nil),           // 1: social.v1.ModerationCase
@@ -860,28 +972,32 @@ var file_social_v1_moderation_proto_goTypes = []any{
 	(*ListBlockedUsersResponse)(nil), // 11: social.v1.ListBlockedUsersResponse
 	(*UnblockUserRequest)(nil),       // 12: social.v1.UnblockUserRequest
 	(*UnblockUserResponse)(nil),      // 13: social.v1.UnblockUserResponse
-	(*Audit)(nil),                    // 14: social.v1.Audit
+	(*AppealCaseRequest)(nil),        // 14: social.v1.AppealCaseRequest
+	(*AppealCaseResponse)(nil),       // 15: social.v1.AppealCaseResponse
+	(*Audit)(nil),                    // 16: social.v1.Audit
 }
 var file_social_v1_moderation_proto_depIdxs = []int32{
 	0,  // 0: social.v1.ModerationCase.status:type_name -> social.v1.CaseStatus
-	14, // 1: social.v1.ModerationCase.audit:type_name -> social.v1.Audit
+	16, // 1: social.v1.ModerationCase.audit:type_name -> social.v1.Audit
 	10, // 2: social.v1.ListBlockedUsersResponse.users:type_name -> social.v1.BlockedUser
 	2,  // 3: social.v1.ModerationService.SubmitReport:input_type -> social.v1.SubmitReportRequest
 	3,  // 4: social.v1.ModerationService.GetCase:input_type -> social.v1.GetCaseRequest
 	4,  // 5: social.v1.ModerationService.ResolveCase:input_type -> social.v1.ResolveCaseRequest
-	5,  // 6: social.v1.ModerationService.BlockUser:input_type -> social.v1.BlockUserRequest
-	9,  // 7: social.v1.ModerationService.ListBlockedUsers:input_type -> social.v1.ListBlockedUsersRequest
-	12, // 8: social.v1.ModerationService.UnblockUser:input_type -> social.v1.UnblockUserRequest
-	7,  // 9: social.v1.ModerationService.GetTrustBadges:input_type -> social.v1.GetTrustBadgesRequest
-	1,  // 10: social.v1.ModerationService.SubmitReport:output_type -> social.v1.ModerationCase
-	1,  // 11: social.v1.ModerationService.GetCase:output_type -> social.v1.ModerationCase
-	1,  // 12: social.v1.ModerationService.ResolveCase:output_type -> social.v1.ModerationCase
-	6,  // 13: social.v1.ModerationService.BlockUser:output_type -> social.v1.BlockUserResponse
-	11, // 14: social.v1.ModerationService.ListBlockedUsers:output_type -> social.v1.ListBlockedUsersResponse
-	13, // 15: social.v1.ModerationService.UnblockUser:output_type -> social.v1.UnblockUserResponse
-	8,  // 16: social.v1.ModerationService.GetTrustBadges:output_type -> social.v1.TrustBadges
-	10, // [10:17] is the sub-list for method output_type
-	3,  // [3:10] is the sub-list for method input_type
+	14, // 6: social.v1.ModerationService.AppealCase:input_type -> social.v1.AppealCaseRequest
+	5,  // 7: social.v1.ModerationService.BlockUser:input_type -> social.v1.BlockUserRequest
+	9,  // 8: social.v1.ModerationService.ListBlockedUsers:input_type -> social.v1.ListBlockedUsersRequest
+	12, // 9: social.v1.ModerationService.UnblockUser:input_type -> social.v1.UnblockUserRequest
+	7,  // 10: social.v1.ModerationService.GetTrustBadges:input_type -> social.v1.GetTrustBadgesRequest
+	1,  // 11: social.v1.ModerationService.SubmitReport:output_type -> social.v1.ModerationCase
+	1,  // 12: social.v1.ModerationService.GetCase:output_type -> social.v1.ModerationCase
+	1,  // 13: social.v1.ModerationService.ResolveCase:output_type -> social.v1.ModerationCase
+	15, // 14: social.v1.ModerationService.AppealCase:output_type -> social.v1.AppealCaseResponse
+	6,  // 15: social.v1.ModerationService.BlockUser:output_type -> social.v1.BlockUserResponse
+	11, // 16: social.v1.ModerationService.ListBlockedUsers:output_type -> social.v1.ListBlockedUsersResponse
+	13, // 17: social.v1.ModerationService.UnblockUser:output_type -> social.v1.UnblockUserResponse
+	8,  // 18: social.v1.ModerationService.GetTrustBadges:output_type -> social.v1.TrustBadges
+	11, // [11:19] is the sub-list for method output_type
+	3,  // [3:11] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -899,7 +1015,7 @@ func file_social_v1_moderation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_social_v1_moderation_proto_rawDesc), len(file_social_v1_moderation_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
