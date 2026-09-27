@@ -276,12 +276,12 @@ func TestReceipt_IssuedOnceWithTheGSTSplit(t *testing.T) {
 	b := e.book(t, e.guest)
 	order, _, _ := e.svc.CreateOrder(ctx, &Order{BookingID: b.ID}, e.guest, "9999999999", "", false)
 
-	if _, err := e.svc.GetReceipt(ctx, b.ID, e.guest); err != ErrPaymentNotFound {
+	if _, err := e.svc.GetReceipt(ctx, b.ID, e.guest, false); err != ErrPaymentNotFound {
 		t.Fatalf("no receipt before a payment exists: %v", err)
 	}
 	e.svc.MarkCaptured(ctx, order.ID, "pay_rc_"+order.ID, order.AmountMinor)
 
-	r, err := e.svc.GetReceipt(ctx, b.ID, e.guest)
+	r, err := e.svc.GetReceipt(ctx, b.ID, e.guest, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,12 +292,15 @@ func TestReceipt_IssuedOnceWithTheGSTSplit(t *testing.T) {
 	if r.SellerGSTIN != "29ABCDE1234F1Z5" || r.Number == "" || r.BuyerEmail == "" {
 		t.Fatalf("seller and number: %+v", r)
 	}
-	again, _ := e.svc.GetReceipt(ctx, b.ID, e.guest)
+	again, _ := e.svc.GetReceipt(ctx, b.ID, e.guest, false)
 	if again.Number != r.Number || !again.IssuedAt.Equal(r.IssuedAt) {
 		t.Fatalf("a receipt is issued once and stays the same: %s vs %s", again.Number, r.Number)
 	}
-	if _, err := e.svc.GetReceipt(ctx, b.ID, e.oth); err != ErrPaymentNotFound {
+	if _, err := e.svc.GetReceipt(ctx, b.ID, e.oth, false); err != ErrPaymentNotFound {
 		t.Fatalf("other people can't read my receipt: %v", err)
+	}
+	if staffCopy, err := e.svc.GetReceipt(ctx, b.ID, e.oth, true); err != nil || staffCopy.Number != r.Number {
+		t.Fatalf("staff with finance.read can read anyone's receipt: %+v %v", staffCopy, err)
 	}
 }
 

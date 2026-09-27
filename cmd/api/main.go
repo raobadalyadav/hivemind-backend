@@ -269,7 +269,9 @@ func main() {
 			return err
 		},
 		users.NewService(users.NewRepository(pool)).ExportData))
-	socialv1.RegisterStaffAuthServiceServer(srv, staffauth.NewHandler(staffauth.NewService(pool, security.NewSealer(cfg.StaffTOTPKey), issuer).WithGoogle(googleVerifierOrNil(googleVerifier))))
+	socialv1.RegisterStaffAuthServiceServer(srv, staffauth.NewHandler(staffauth.NewService(pool, security.NewSealer(cfg.StaffTOTPKey), issuer).
+		WithGoogle(googleVerifierOrNil(googleVerifier)).
+		WithDevCodes(!cfg.Production()))) // prints the current TOTP code so a developer doesn't need an authenticator app — never in production
 	socialv1.RegisterVenueServiceServer(srv, venues.NewHandler(venuesSvc))
 	socialv1.RegisterHostServiceServer(srv, host.NewHandler(hostSvc))
 	socialv1.RegisterPromotionServiceServer(srv, promotions.NewHandler(promotionsSvc))

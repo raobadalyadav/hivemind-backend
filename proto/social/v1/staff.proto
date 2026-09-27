@@ -32,6 +32,9 @@ message TotpStatus {
   string email = 3;
   // What this role may do (e.g. "finance.refund"); the admin panel shows only what the backend will allow.
   repeated string permissions = 4;
+  // dev_code is the current 6-digit code, printed so a developer doesn't need an authenticator app. Only ever
+  // set outside production (APP_ENV != production) — the server refuses to set it otherwise.
+  string dev_code = 5;
 }
 
 message EnrollTotpRequest {}
@@ -39,6 +42,8 @@ message EnrollTotpRequest {}
 message EnrollTotpResponse {
   string secret = 1;
   string otpauth_uri = 2;
+  // dev_code: see TotpStatus.dev_code — the code for the secret above, before it's even confirmed.
+  string dev_code = 3;
 }
 
 message TotpCodeRequest {

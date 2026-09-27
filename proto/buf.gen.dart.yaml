@@ -1,4 +1,12 @@
 version: v2
+# The mobile app never talks to the staff surface: the admin panel is web-only (../../web). Keep those protos
+# out of the app so no admin/staff client code ships in it.
+inputs:
+  - directory: .
+    exclude_paths:
+      - social/v1/admin.proto
+      - social/v1/admin_panel.proto
+      - social/v1/staff.proto
 plugins:
   - local: protoc-gen-dart
     out: ../../mobile/lib/gen

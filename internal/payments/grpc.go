@@ -147,7 +147,7 @@ func (h *Handler) GetReceipt(ctx context.Context, req *socialv1.GetReceiptReques
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	r, err := h.svc.GetReceipt(ctx, req.GetBookingId(), callerID)
+	r, err := h.svc.GetReceipt(ctx, req.GetBookingId(), callerID, grpcmiddleware.StaffCan(ctx, grpcmiddleware.PermFinanceRead))
 	if err != nil {
 		switch err {
 		case ErrInvalidInput:

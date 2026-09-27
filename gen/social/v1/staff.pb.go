@@ -107,7 +107,10 @@ type TotpStatus struct {
 	Role     string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
 	Email    string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	// What this role may do (e.g. "finance.refund"); the admin panel shows only what the backend will allow.
-	Permissions   []string `protobuf:"bytes,4,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	Permissions []string `protobuf:"bytes,4,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	// dev_code is the current 6-digit code, printed so a developer doesn't need an authenticator app. Only ever
+	// set outside production (APP_ENV != production) — the server refuses to set it otherwise.
+	DevCode       string `protobuf:"bytes,5,opt,name=dev_code,json=devCode,proto3" json:"dev_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -170,6 +173,13 @@ func (x *TotpStatus) GetPermissions() []string {
 	return nil
 }
 
+func (x *TotpStatus) GetDevCode() string {
+	if x != nil {
+		return x.DevCode
+	}
+	return ""
+}
+
 type EnrollTotpRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -207,9 +217,11 @@ func (*EnrollTotpRequest) Descriptor() ([]byte, []int) {
 }
 
 type EnrollTotpResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Secret        string                 `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
-	OtpauthUri    string                 `protobuf:"bytes,2,opt,name=otpauth_uri,json=otpauthUri,proto3" json:"otpauth_uri,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Secret     string                 `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
+	OtpauthUri string                 `protobuf:"bytes,2,opt,name=otpauth_uri,json=otpauthUri,proto3" json:"otpauth_uri,omitempty"`
+	// dev_code: see TotpStatus.dev_code — the code for the secret above, before it's even confirmed.
+	DevCode       string `protobuf:"bytes,3,opt,name=dev_code,json=devCode,proto3" json:"dev_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -254,6 +266,13 @@ func (x *EnrollTotpResponse) GetSecret() string {
 func (x *EnrollTotpResponse) GetOtpauthUri() string {
 	if x != nil {
 		return x.OtpauthUri
+	}
+	return ""
+}
+
+func (x *EnrollTotpResponse) GetDevCode() string {
+	if x != nil {
+		return x.DevCode
 	}
 	return ""
 }
@@ -377,18 +396,20 @@ const file_social_v1_staff_proto_rawDesc = "" +
 	"\x15social/v1/staff.proto\x12\tsocial.v1\"/\n" +
 	"\x12StaffSignInRequest\x12\x19\n" +
 	"\bid_token\x18\x01 \x01(\tR\aidToken\"\x16\n" +
-	"\x14GetTotpStatusRequest\"t\n" +
+	"\x14GetTotpStatusRequest\"\x8f\x01\n" +
 	"\n" +
 	"TotpStatus\x12\x1a\n" +
 	"\benrolled\x18\x01 \x01(\bR\benrolled\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12 \n" +
-	"\vpermissions\x18\x04 \x03(\tR\vpermissions\"\x13\n" +
-	"\x11EnrollTotpRequest\"M\n" +
+	"\vpermissions\x18\x04 \x03(\tR\vpermissions\x12\x19\n" +
+	"\bdev_code\x18\x05 \x01(\tR\adevCode\"\x13\n" +
+	"\x11EnrollTotpRequest\"h\n" +
 	"\x12EnrollTotpResponse\x12\x16\n" +
 	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x1f\n" +
 	"\votpauth_uri\x18\x02 \x01(\tR\n" +
-	"otpauthUri\"%\n" +
+	"otpauthUri\x12\x19\n" +
+	"\bdev_code\x18\x03 \x01(\tR\adevCode\"%\n" +
 	"\x0fTotpCodeRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\"\x86\x01\n" +
 	"\fStaffSession\x12!\n" +

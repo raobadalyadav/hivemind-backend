@@ -59,7 +59,8 @@ func TOTPURI(issuer, account, secret string) string {
 		url.PathEscape(issuer), url.PathEscape(account), secret, url.QueryEscape(issuer))
 }
 
-// TOTPCode returns the code an authenticator app shows for secret at time t (tests, and nothing else).
+// TOTPCode returns the code an authenticator app shows for secret at time t. Used by tests, and by
+// staffauth's dev-mode convenience (Service.WithDevCodes) — never reachable in production.
 func TOTPCode(secret string, t time.Time) string {
 	c, _ := totpAt(secret, t.Unix()/totpPeriod)
 	return c

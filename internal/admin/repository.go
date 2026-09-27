@@ -251,10 +251,10 @@ func (r *Repository) CreateCoupon(ctx context.Context, code, discountType string
 	return c, nil
 }
 
-func (r *Repository) ListCoupons(ctx context.Context, limit int) ([]*Coupon, error) {
+func (r *Repository) ListCoupons(ctx context.Context, limit, offset int) ([]*Coupon, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, code, discount_type, discount_value, max_uses, uses_count, active
-		FROM promo_codes ORDER BY created_at DESC LIMIT $1`, limit,
+		FROM promo_codes ORDER BY created_at DESC LIMIT $1 OFFSET $2`, limit, offset,
 	)
 	if err != nil {
 		return nil, err

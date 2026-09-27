@@ -53,9 +53,10 @@ func splitGST(inclusiveMinor int64, percent int) (base, gst int64) {
 	return base, inclusiveMinor - base
 }
 
-// GetReceipt returns the receipt for a booking the caller paid for, issuing it (with the next number) on first
-// request. Bookings paid entirely with credits have no payment and so no receipt.
-func (s *Service) GetReceipt(ctx context.Context, bookingID, callerID string) (*Receipt, error) {
+// GetReceipt returns the receipt for a booking the caller paid for (or, for staff with finance.read, anyone's),
+// issuing it (with the next number) on first request. Bookings paid entirely with credits have no payment and
+// so no receipt.
+func (s *Service) GetReceipt(ctx context.Context, bookingID, callerID string, staff bool) (*Receipt, error) {
 	if bookingID == "" || callerID == "" {
 		return nil, ErrInvalidInput
 	}
@@ -63,7 +64,7 @@ func (s *Service) GetReceipt(ctx context.Context, bookingID, callerID string) (*
 	if err != nil {
 		return nil, err
 	}
-	if ownerID != callerID {
+	if !staff && ownerID != callerID {
 		return nil, ErrPaymentNotFound // don't reveal other people's bookings
 	}
 	payment, err := s.repo.FindCapturedPaymentForBooking(ctx, bookingID)

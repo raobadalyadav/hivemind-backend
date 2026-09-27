@@ -89,8 +89,8 @@ func (s *Service) CreateCoupon(ctx context.Context, code, discountType string, d
 	return s.repo.CreateCoupon(ctx, code, discountType, discountValue, maxUses, expiresAt)
 }
 
-func (s *Service) ListCoupons(ctx context.Context) ([]*Coupon, error) {
-	return s.repo.ListCoupons(ctx, defaultPageSize)
+func (s *Service) ListCoupons(ctx context.Context, limit, offset int) ([]*Coupon, error) {
+	return s.repo.ListCoupons(ctx, limit, offset)
 }
 
 func (s *Service) DeactivateCoupon(ctx context.Context, id string) error {

@@ -46,15 +46,18 @@ func TestTwoFactor_EnrollConfirmVerifyReplayAndLockout(t *testing.T) {
 	t.Cleanup(func() { pool.Exec(ctx, `UPDATE users SET role = 'user' WHERE id = $1`, staff) })
 	pool.QueryRow(ctx, `INSERT INTO users (email) VALUES ($1) RETURNING id`, "tfa-user-"+sfx+"@example.com").Scan(&plain)
 
-	if _, _, err := svc.Enroll(ctx, plain); !errors.Is(err, ErrNotStaff) {
+	if _, _, _, err := svc.Enroll(ctx, plain); !errors.Is(err, ErrNotStaff) {
 		t.Fatalf("a normal user can't enrol: %v", err)
 	}
 	if _, err := svc.Verify(ctx, staff, "123456"); !errors.Is(err, ErrNotEnrolled) {
 		t.Fatalf("verify before enrolling: %v", err)
 	}
-	secret, uri, err := svc.Enroll(ctx, staff)
+	secret, uri, devCode, err := svc.Enroll(ctx, staff)
 	if err != nil || secret == "" || uri == "" {
 		t.Fatalf("enroll: %v", err)
+	}
+	if devCode != "" {
+		t.Fatalf("dev codes are off by default: %q", devCode)
 	}
 	var stored string
 	pool.QueryRow(ctx, `SELECT secret_enc FROM staff_totp WHERE user_id=$1`, staff).Scan(&stored)
@@ -70,7 +73,7 @@ func TestTwoFactor_EnrollConfirmVerifyReplayAndLockout(t *testing.T) {
 	if err != nil || !claims.MFA || claims.Role != "finance" {
 		t.Fatalf("the session token must carry the mfa claim: %+v %v", claims, err)
 	}
-	if _, _, err := svc.Enroll(ctx, staff); !errors.Is(err, ErrAlreadyEnrol) {
+	if _, _, _, err := svc.Enroll(ctx, staff); !errors.Is(err, ErrAlreadyEnrol) {
 		t.Fatalf("a confirmed authenticator can't be replaced by the user: %v", err)
 	}
 
@@ -152,5 +155,45 @@ func TestSignIn_OnlyExistingActiveStaff_NeverCreatesAccounts(t *testing.T) {
 	}
 	if _, err := NewService(pool, security.NewSealer("totp-key-of-at-least-32-characters!!"), tokens).SignIn(ctx, "t-staff"); !errors.Is(err, ErrSignInFailed) {
 		t.Fatalf("without a Google verifier nothing signs in: %v", err)
+	}
+}
+
+func TestWithDevCodes_PrintsTheCurrentCodeOnlyWhenTurnedOn(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	tokens := security.NewTokenIssuer("test-secret-test-secret-test-secret", time.Hour)
+	sealer := security.NewSealer("totp-key-of-at-least-32-characters!!")
+	clock := time.Now()
+
+	sfx := time.Now().Format("150405.000000000")
+	var staff string
+	pool.QueryRow(ctx, `INSERT INTO users (email, role) VALUES ($1, 'finance') RETURNING id`, "dev-"+sfx+"@example.com").Scan(&staff)
+	t.Cleanup(func() { pool.Exec(ctx, `UPDATE users SET role = 'user' WHERE id = $1`, staff) })
+
+	// off by default (production): EnrollTotp/GetTotpStatus never print a code
+	off := NewService(pool, sealer, tokens)
+	off.now = func() time.Time { return clock }
+	secret, _, devCode, err := off.Enroll(ctx, staff)
+	if err != nil || devCode != "" {
+		t.Fatalf("dev codes off: enroll must not print a code: %q %v", devCode, err)
+	}
+	if _, err := off.Confirm(ctx, staff, codeFor(t, secret, clock)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, gotCode, err := off.Status(ctx, staff); err != nil || gotCode != "" {
+		t.Fatalf("dev codes off: status must not print a code: %q %v", gotCode, err)
+	}
+
+	// on (dev mode): status prints a code that actually verifies right now (advance past the step Confirm
+	// already used above, or the printed code would be rejected as a replay of that same step)
+	clock = clock.Add(31 * time.Second)
+	on := NewService(pool, sealer, tokens).WithDevCodes(true)
+	on.now = func() time.Time { return clock }
+	_, _, _, printed, err := on.Status(ctx, staff)
+	if err != nil || printed == "" || len(printed) != 6 {
+		t.Fatalf("dev codes on: status should print a 6-digit code: %q %v", printed, err)
+	}
+	if _, err := on.Verify(ctx, staff, printed); err != nil {
+		t.Fatalf("the printed code must be the real current code: %v", err)
 	}
 }

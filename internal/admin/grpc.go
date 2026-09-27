@@ -143,15 +143,17 @@ func (h *Handler) CreateCoupon(ctx context.Context, req *socialv1.CreateCouponRe
 }
 
 func (h *Handler) ListCoupons(ctx context.Context, req *socialv1.ListCouponsRequest) (*socialv1.ListCouponsResponse, error) {
-	list, err := h.svc.ListCoupons(ctx)
+	limit, offset := pageParams(req.GetPage())
+	list, err := h.svc.ListCoupons(ctx, limit+1, offset)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to list coupons")
 	}
+	list, page := pageResp(list, limit, offset)
 	out := make([]*socialv1.Coupon, 0, len(list))
 	for _, c := range list {
 		out = append(out, couponToProto(c))
 	}
-	return &socialv1.ListCouponsResponse{Coupons: out}, nil
+	return &socialv1.ListCouponsResponse{Coupons: out, Page: page}, nil
 }
 
 func (h *Handler) DeactivateCoupon(ctx context.Context, req *socialv1.DeactivateCouponRequest) (*socialv1.DeactivateCouponResponse, error) {

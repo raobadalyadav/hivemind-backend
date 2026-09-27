@@ -357,3 +357,29 @@ func TestPanel_HostApplicationsAndVenues(t *testing.T) {
 		t.Fatal("a deactivated venue disappears and is audited")
 	}
 }
+
+// TestPanel_CouponsListIsPaged proves ListCoupons' OFFSET actually moves the page window. Before the fix,
+// every page (regardless of page_token) returned the same first N rows — this creates three coupons and
+// checks page 0/1/2 each return a distinct, correctly-ordered row, which only holds if OFFSET is honored.
+func TestPanel_CouponsListIsPaged(t *testing.T) {
+	e := newPanel(t)
+	ctx := e.as(e.admin, "admin")
+	var codes3 [3]string
+	for i := range codes3 {
+		codes3[i] = "PG" + e.sfx + string(rune('A'+i))
+		if _, err := e.h.CreateCoupon(ctx, &socialv1.CreateCouponRequest{Code: codes3[i], DiscountType: "fixed", DiscountValue: 100}); err != nil {
+			t.Fatalf("create coupon %d: %v", i, err)
+		}
+	}
+	// newest first: the 3rd created coupon is the single most recent row in the whole table, then the 2nd, then the 1st
+	for i, want := range []string{codes3[2], codes3[1], codes3[0]} {
+		token := ""
+		if i > 0 {
+			token = string(rune('0' + i))
+		}
+		r, err := e.h.ListCoupons(ctx, &socialv1.ListCouponsRequest{Page: &socialv1.PageRequest{PageSize: 1, PageToken: token}})
+		if err != nil || len(r.Coupons) != 1 || r.Coupons[0].Code != want {
+			t.Fatalf("page %d (token %q): want %q, got %v (err %v)", i, token, want, r.GetCoupons(), err)
+		}
+	}
+}

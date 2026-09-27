@@ -38,11 +38,12 @@ type TokenVerifier interface {
 }
 
 type Service struct {
-	google TokenVerifier
-	pool   *pgxpool.Pool
-	sealer *security.Sealer
-	tokens *security.TokenIssuer
-	now    func() time.Time
+	google   TokenVerifier
+	pool     *pgxpool.Pool
+	sealer   *security.Sealer
+	tokens   *security.TokenIssuer
+	now      func() time.Time
+	devCodes bool
 }
 
 func NewService(pool *pgxpool.Pool, sealer *security.Sealer, tokens *security.TokenIssuer) *Service {
@@ -52,6 +53,14 @@ func NewService(pool *pgxpool.Pool, sealer *security.Sealer, tokens *security.To
 // WithGoogle enables the staff sign-in step (needs the same Google Web client id as the app's sign-in).
 func (s *Service) WithGoogle(v TokenVerifier) *Service {
 	s.google = v
+	return s
+}
+
+// WithDevCodes prints the current 6-digit code back to the caller (GetTotpStatus/EnrollTotp), so a developer
+// doesn't need a real authenticator app. The caller must pass !cfg.Production() — never a value the DB or a
+// request can influence, so this can't be switched on outside a genuine dev deployment.
+func (s *Service) WithDevCodes(on bool) *Service {
+	s.devCodes = on
 	return s
 }
 
@@ -93,38 +102,61 @@ func (s *Service) account(ctx context.Context, userID string) (role, email strin
 	return role, email, nil
 }
 
-func (s *Service) Status(ctx context.Context, userID string) (enrolled bool, role, email string, err error) {
+func (s *Service) Status(ctx context.Context, userID string) (enrolled bool, role, email, devCode string, err error) {
 	if role, email, err = s.account(ctx, userID); err != nil {
 		return
 	}
-	err = s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM staff_totp WHERE user_id = $1 AND confirmed_at IS NOT NULL)`, userID).Scan(&enrolled)
+	var sealed *string
+	if err = s.pool.QueryRow(ctx, `SELECT secret_enc FROM staff_totp WHERE user_id = $1 AND confirmed_at IS NOT NULL`, userID).Scan(&sealed); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = nil // not enrolled: enrolled/devCode stay at their zero values
+		}
+		return
+	}
+	enrolled = true
+	if s.devCodes && sealed != nil {
+		devCode = s.currentCode(userID, *sealed)
+	}
 	return
 }
 
+// currentCode opens a sealed secret and returns the code an authenticator app would show right now ("" if the
+// key can't open it — never a hard error, since this only ever feeds an optional dev convenience field).
+func (s *Service) currentCode(userID, sealed string) string {
+	secret, err := s.sealer.Open(sealed, userID)
+	if err != nil {
+		return ""
+	}
+	return security.TOTPCode(secret, s.now())
+}
+
 // Enroll creates (or replaces, while unconfirmed) the caller's authenticator secret.
-func (s *Service) Enroll(ctx context.Context, userID string) (secret, uri string, err error) {
+func (s *Service) Enroll(ctx context.Context, userID string) (secret, uri, devCode string, err error) {
 	_, email, err := s.account(ctx, userID)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	if secret, err = security.NewTOTPSecret(); err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	sealed, err := s.sealer.Seal(secret, userID)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	tag, err := s.pool.Exec(ctx, `
 		INSERT INTO staff_totp (user_id, secret_enc) VALUES ($1, $2)
 		ON CONFLICT (user_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc, failed_attempts = 0, locked_until = NULL
 		WHERE staff_totp.confirmed_at IS NULL`, userID, sealed)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	if tag.RowsAffected() == 0 {
-		return "", "", ErrAlreadyEnrol
+		return "", "", "", ErrAlreadyEnrol
 	}
-	return secret, security.TOTPURI(issuerName, email, secret), nil
+	if s.devCodes {
+		devCode = security.TOTPCode(secret, s.now())
+	}
+	return secret, security.TOTPURI(issuerName, email, secret), devCode, nil
 }
 
 // Confirm finishes enrolment with a first valid code; Verify checks a code for an enrolled account. Both
@@ -229,11 +261,11 @@ func (h *Handler) GetTotpStatus(ctx context.Context, _ *socialv1.GetTotpStatusRe
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	enrolled, role, email, err := h.svc.Status(ctx, uid)
+	enrolled, role, email, devCode, err := h.svc.Status(ctx, uid)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &socialv1.TotpStatus{Enrolled: enrolled, Role: role, Email: email, Permissions: grpcmiddleware.PermissionsOf(role)}, nil
+	return &socialv1.TotpStatus{Enrolled: enrolled, Role: role, Email: email, Permissions: grpcmiddleware.PermissionsOf(role), DevCode: devCode}, nil
 }
 
 func (h *Handler) EnrollTotp(ctx context.Context, _ *socialv1.EnrollTotpRequest) (*socialv1.EnrollTotpResponse, error) {
@@ -241,11 +273,11 @@ func (h *Handler) EnrollTotp(ctx context.Context, _ *socialv1.EnrollTotpRequest)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "auth required")
 	}
-	secret, uri, err := h.svc.Enroll(ctx, uid)
+	secret, uri, devCode, err := h.svc.Enroll(ctx, uid)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &socialv1.EnrollTotpResponse{Secret: secret, OtpauthUri: uri}, nil
+	return &socialv1.EnrollTotpResponse{Secret: secret, OtpauthUri: uri, DevCode: devCode}, nil
 }
 
 func (h *Handler) ConfirmTotp(ctx context.Context, req *socialv1.TotpCodeRequest) (*socialv1.StaffSession, error) {
